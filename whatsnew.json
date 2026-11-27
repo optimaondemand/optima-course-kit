@@ -3,6 +3,17 @@
  "units": [
   {
    "date": "2026-11-27",
+   "code": "1001370",
+   "course": "English III",
+   "grade": "11",
+   "subject": "English Language Arts",
+   "kit": "1001370-m3-sparkle",
+   "unit": "Jane Eyre",
+   "modules": 9,
+   "sparkle": true
+  },
+  {
+   "date": "2026-11-27",
    "code": "txss4",
    "course": "Grade 4 Texas Social Studies",
    "grade": "4",
