@@ -1,0 +1,21 @@
+{
+ "cartridge": "C:/Users/JohnRosenbaum/Downloads/AP_S1_Premium_FULL_course_IMMERSIVE_SH_M1_M2_M3_M4_M5_M6_M7_FINALS_TR5_PILOT.imscc",
+ "code": "2000350",
+ "kit": "2000350-s1",
+ "course_title": "Anatomy and Physiology Sem 1",
+ "store": "C:/Users/JohnRosenbaum/optima-kit-work/optima-courses-2026-27",
+ "course": {
+  "title": "Anatomy and Physiology",
+  "grade": "11-12",
+  "subject": "Science",
+  "label": "Semester 1"
+ },
+ "weeks": {
+  "mode": "title",
+  "headers": true
+ },
+ "media": {
+  "mode": "error"
+ },
+ "note": "Built from the reviewed immersive cartridge (TR5, 2026-11-30); lesson pages iframe optimaondemand.github.io/hsanatomy-physiology-lessons-x/immersive."
+}

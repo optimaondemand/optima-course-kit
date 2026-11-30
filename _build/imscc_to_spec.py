@@ -22,6 +22,8 @@ Recipe (JSON):
   weeks          {"mode": "title" | "list" | "none", "per_module": 2, "starts": [...], "relative": true}
                  title: "Week N" in the item title, else the last week seen in the module, else
                         base + per_module*(module index); list: starts[i] per selected module;
+                 headers: true (title mode, opt-in) -> a "Week N" sub-header sets the week of the
+                        items under it, for courses that name the week in a header, not in each item;
                  relative: renumber so the first week of the kit is week 1
   completion     true -> pages must_mark_done, assignments/quizzes must_submit, discussions must_contribute
   front_page     regex on page title to mark as the front page when the cartridge marks none
@@ -33,8 +35,13 @@ Recipe (JSON):
   rename_groups  {"cartridge group title": "new title"}
   note           provenance sentence for spec.source
 
+Quiz questions come from the Common Cartridge assessment_qti.xml. Canvas leaves that file
+an empty shell for some quizzes (it cannot express matching questions); the questions are
+then read from Canvas's own copy, non_cc_assessments/<ident>.xml.qti, points included.
+
 Nothing is invented: an item whose resource cannot be read, a question type the spec does
-not support, or an unresolvable link stops the build with the reason.
+not support, a quiz with no questions in either file, or an unresolvable link stops the
+build with the reason.
 """
 import html as html_lib
 import io
@@ -54,6 +61,7 @@ QTYPE = {
     'multiple_choice_question': 'multiple_choice', 'true_false_question': 'true_false',
     'multiple_answers_question': 'multiple_answers', 'short_answer_question': 'short_answer',
     'essay_question': 'essay', 'file_upload_question': 'file_upload', 'text_only_question': 'text_only',
+    'matching_question': 'matching',
 }
 CC_PROFILE = {
     'cc.multiple_choice.v0p1': 'multiple_choice_question', 'cc.true_false.v0p1': 'true_false_question',
@@ -133,6 +141,10 @@ def qti_questions(xml_text, where, notes):
         labels = [(rl.get('ident'), (rl.findtext('./material/mattext') or '').strip())
                   for rl in item.findall('./presentation/response_lid/render_choice/response_label')]
         fb = {f.get('ident'): (f.findtext('./flow_mat/material/mattext') or '').strip() for f in item.findall('itemfeedback')}
+        if q['type'] == 'matching':
+            matching_answers(item, q, fb, where)
+            questions.append(q)
+            continue
         correct, wrong, ans_fb, incorrect_fb, general_fb, correct_fb, sa = set(), set(), {}, None, None, None, []
         for rc in item.findall('./resprocessing/respcondition'):
             cv = rc.find('conditionvar')
@@ -192,6 +204,46 @@ def qti_questions(xml_text, where, notes):
             q['feedback_general'] = general_fb
         questions.append(q)
     return assess.get('title') or '', meta, questions
+
+
+def matching_answers(item, q, fb, where):
+    """Canvas matching_question -> {"answers": [{"left", "right"}], "distractors": [...]}.
+    One response_lid per left prompt, every right choice listed under each; the scored
+    respcondition for a prompt names the right choice that is its match."""
+    key = {}
+    for rc in item.findall('./resprocessing/respcondition'):
+        if any(num((sv.text or '0').strip(), 0) > 0 for sv in rc.findall('setvar')):
+            for v in rc.findall('./conditionvar/varequal'):
+                if v.text:
+                    key[v.get('respident')] = v.text.strip()
+    pairs, rights, used = [], [], set()
+    for lid in item.findall('./presentation/response_lid'):
+        left = (lid.findtext('./material/mattext') or '').strip()
+        choices = {rl.get('ident'): (rl.findtext('./material/mattext') or '').strip()
+                   for rl in lid.findall('./render_choice/response_label')}
+        for text in choices.values():
+            if text not in rights:
+                rights.append(text)
+        want = key.get(lid.get('ident'))
+        if not left or want not in choices or not choices[want]:
+            raise SystemExit('%s: matching item %s: prompt %r has no keyed match' % (where, item.get('ident'), left))
+        pairs.append({'left': left, 'right': choices[want]})
+        used.add(choices[want])
+    if not pairs:
+        raise SystemExit('%s: matching item %s has no prompts' % (where, item.get('ident')))
+    q['answers'] = pairs
+    distractors = [r for r in rights if r not in used]
+    if distractors:
+        q['distractors'] = distractors
+    for ident, text in fb.items():
+        if not text:
+            continue
+        if 'incorrect' in ident:
+            q['feedback_incorrect'] = text
+        elif 'correct' in ident:
+            q['feedback_correct'] = text
+        elif 'general' in ident:
+            q['feedback_general'] = text
 
 
 # ---------------------------------------------------------------- the cartridge
@@ -423,7 +475,19 @@ class Importer:
             self.errors.append('quiz %r: no QTI file in resource %s' % (item['title'], ident)); return None
         meta = parse_xml(self.cart.read(meta_path).encode('utf-8')) if meta_path in self.cart.names else None
         qtitle, qmeta, questions = qti_questions(self.cart.read(qti_files[0]), 'quiz %r' % item['title'], self.report)
-        self.restore_points(ident, res, meta, questions, item['title'])
+        if questions:
+            self.restore_points(ident, res, meta, questions, item['title'])
+        else:
+            # an empty Common Cartridge shell: the questions are only in Canvas's own copy
+            copy = next((p for p in self.canvas_copies(ident, res) if p in self.cart.names), None)
+            if copy:
+                ctitle, cmeta, questions = qti_questions(self.cart.read(copy), 'quiz %r (%s)' % (item['title'], copy), self.report)
+                qtitle = qtitle or ctitle
+                qmeta = dict(cmeta, **qmeta)
+            if not questions:
+                self.errors.append('quiz %r: no questions in %s%s' % (item['title'], qti_files[0], (' or in ' + copy) if copy else ' and no Canvas copy in non_cc_assessments/'))
+                return None
+            self.canvas_copy_quizzes = getattr(self, 'canvas_copy_quizzes', 0) + 1
         title = t(meta, 'title') or qtitle or item['title']
         qid = self.uid('q', title)
         q = {'id': qid, 'title': title, 'quiz_type': t(meta, 'quiz_type', 'assignment') or 'assignment',
@@ -448,17 +512,21 @@ class Importer:
         self.by_ref[ident] = ('quiz', qid)
         return qid
 
+    def canvas_copies(self, ident, res):
+        """Paths where Canvas's own copy of a quiz may sit, most likely first."""
+        canvas = ['non_cc_assessments/%s.xml.qti' % ident]
+        for dep in res['deps']:
+            dr = self.cart.resources.get(dep) or {}
+            canvas += [f for f in [dr.get('href')] + dr.get('files', []) if f and f.endswith('.xml.qti')]
+        return list(dict.fromkeys(canvas))
+
     def restore_points(self, ident, res, meta, questions, label):
         """Canvas exports keep per-question points only in Canvas's own copy of the quiz
         (non_cc_assessments/<ident>.xml.qti); the Common Cartridge assessment_qti.xml has none,
         so every question would fall back to 1 point. Take the points from the Canvas copy
         (items matched by position, checked by question text), else spread the quiz total
         from assessment_meta.xml evenly when it divides cleanly."""
-        canvas = ['non_cc_assessments/%s.xml.qti' % ident]
-        for dep in res['deps']:
-            dr = self.cart.resources.get(dep) or {}
-            canvas += [f for f in [dr.get('href')] + dr.get('files', []) if f and f.endswith('.xml.qti')]
-        for path in dict.fromkeys(canvas):
+        for path in self.canvas_copies(ident, res):
             if path not in self.cart.names:
                 continue
             items = list(parse_xml(self.cart.read(path).encode('utf-8')).iter('item'))
@@ -593,6 +661,9 @@ class Importer:
                 else:
                     ref = None
                     entry['title'] = it['title']
+                    hw = WEEK.search(it['title'])
+                    if hw and mode == 'title' and weeks.get('headers'):
+                        last_week = int(hw.group(1))
                 if kind not in ('url', 'header'):
                     if not ref:
                         continue
@@ -698,6 +769,8 @@ class Importer:
             print('  unpublished items: %d' % unpub)
         if self.instructure_links:
             print('  links into instructure.com left as-is: %d' % self.instructure_links)
+        if getattr(self, 'canvas_copy_quizzes', 0):
+            print("  quizzes read from Canvas's copy (non_cc_assessments/), the Common Cartridge file being empty: %d" % self.canvas_copy_quizzes)
         for r in self.report:
             print('  note:', r)
         if pack:
