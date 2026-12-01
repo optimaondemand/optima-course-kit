@@ -2,6 +2,17 @@
  "since": "2026-11-13",
  "units": [
   {
+   "date": "2026-12-01",
+   "code": "1001400",
+   "course": "English IV",
+   "grade": "12",
+   "subject": "English Language Arts",
+   "kit": "1001400-m3-sparkle",
+   "unit": "What We Become",
+   "modules": 9,
+   "sparkle": true
+  },
+  {
    "date": "2026-11-30",
    "code": "2000350",
    "course": "Anatomy and Physiology",
