@@ -2,6 +2,17 @@
  "since": "2026-11-13",
  "units": [
   {
+   "date": "2026-12-02",
+   "code": "1001410",
+   "course": "English IV Honors",
+   "grade": "12",
+   "subject": "English Language Arts",
+   "kit": "1001410-m3-sparkle",
+   "unit": "What We Become",
+   "modules": 9,
+   "sparkle": true
+  },
+  {
    "date": "2026-12-01",
    "code": "1001400",
    "course": "English IV",
