@@ -120,10 +120,12 @@
   .mods { margin-top:8px; }
   .mod { display:grid; grid-template-columns:24px 1fr; gap:8px; align-items:center; margin:6px 0; }
   .mod input[type=text] { padding:6px 9px; font-size:14px; }
-  .lrow { display:grid; grid-template-columns:1fr 1fr 1.4fr auto; gap:8px; align-items:center; margin:6px 0; }
+  .lrow { display:grid; grid-template-columns:170px 1fr 1fr auto; grid-template-areas:'icon name name rm' 'desc desc url url'; gap:8px; align-items:center; margin:0 0 10px; padding-bottom:10px; border-bottom:1px solid var(--line); }
+  .lrow > :nth-child(1) { grid-area:icon; } .lrow > :nth-child(2) { grid-area:name; } .lrow > :nth-child(3) { grid-area:desc; } .lrow > :nth-child(4) { grid-area:url; } .lrow > :nth-child(5) { grid-area:rm; }
   .lrow input { padding:6px 9px; font-size:14px; }
+  .lrow select { padding:6px 8px; font-size:15px; width:100%; }
   .lrow button { padding:5px 12px; font-size:13px; }
-  @media (max-width: 700px) { .lrow { grid-template-columns:1fr; } }
+  @media (max-width: 700px) { .lrow { grid-template-columns:1fr auto; grid-template-areas:'icon rm' 'name name' 'desc desc' 'url url'; } }
   button { font:inherit; font-family:var(--f-display); font-size:15px; font-weight:600; border-radius:999px; padding:11px 22px; cursor:pointer; border:1.5px solid var(--navy); background:var(--navy); color:#fff; transition:background-color .15s, border-color .15s, box-shadow .2s, transform .2s, color .15s; }
   /* A light wash on hover: visible on navy buttons, invisible on white ones, so no class needs undoing. */
   button:hover:not(:disabled) { background-image:linear-gradient(rgba(255,255,255,.12), rgba(255,255,255,.12)); }
@@ -1310,8 +1312,18 @@
   }
   // A link tile needs a name and an address; an address typed without http(s):// gets https://.
   function linkUrl(u) { u = String(u || '').trim(); if (!u) return ''; return /^(https?:|mailto:)/i.test(u) ? u : 'https://' + u.replace(/^\/+/, ''); }
+  // Icons a teacher can put on a link tile. Plain emoji, so they survive Canvas's editor like the standard tiles.
+  var LINK_ICONS = [
+    ['\ud83d\udd17', 'Link'], ['\ud83d\udcdd', 'Form or worksheet'], ['\ud83d\udcc5', 'Calendar'], ['\ud83c\udfa5', 'Video'],
+    ['\ud83c\udfa7', 'Audio or podcast'], ['\ud83d\udcd6', 'Reading'], ['\ud83d\udcda', 'Library'], ['\ud83d\udcc1', 'Folder'],
+    ['\ud83d\udcac', 'Discussion'], ['\ud83d\udce3', 'Announcements'], ['\ud83d\udca1', 'Ideas'], ['\u2753', 'Questions'],
+    ['\ud83e\uddea', 'Lab'], ['\ud83e\uddee', 'Math'], ['\ud83c\udf0d', 'World or maps'], ['\ud83c\udfa8', 'Art'],
+    ['\ud83c\udfb5', 'Music'], ['\ud83d\udcbb', 'Computer or app'], ['\ud83e\udd7d', 'VR'], ['\ud83d\udcca', 'Data or grades'],
+    ['\ud83c\udfc6', 'Goals'], ['\u270f', 'Writing'], ['\ud83d\udcf7', 'Photos'], ['\ud83d\udcde', 'Contact']
+  ];
+  function linkIcon(i) { return LINK_ICONS.some(function (x) { return x[0] === i; }) ? i : LINK_ICONS[0][0]; }
   function homeLinks(h) {
-    return (h.links || []).map(function (l) { return { label: String(l.label || '').trim(), desc: String(l.desc || '').trim(), url: linkUrl(l.url) }; })
+    return (h.links || []).map(function (l) { return { icon: linkIcon(l.icon), label: String(l.label || '').trim(), desc: String(l.desc || '').trim(), url: linkUrl(l.url) }; })
       .filter(function (l) { return l.label && l.url; });
   }
   function href(url) { url = String(url || '').trim(); return url ? esc(url) : '#'; }
@@ -1403,7 +1415,7 @@
       tiles.push({ icon: '\ud83c\udf93', label: 'Study Hall', desc: h.meeting || 'Office hours & support', url: h.studyHall, blank: true });
     }
     // Teacher-added link tiles, after the standard ones, in the order given.
-    homeLinks(h).forEach(function (l) { tiles.push({ icon: '\ud83d\udd17', label: l.label, desc: l.desc, url: l.url, blank: true }); });
+    homeLinks(h).forEach(function (l) { tiles.push({ icon: l.icon, label: l.label, desc: l.desc, url: l.url, blank: true }); });
     out.push('<div style="display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 26px;">');
     tiles.forEach(function (t) {
       out.push('<a href="' + href(t.url) + '"' + (t.blank ? ' target="_blank" rel="noopener"' : '') + ' style="' + TILE + '">');
@@ -4089,14 +4101,17 @@
     if (!Array.isArray(home.links)) home.links = [];
     home.links.forEach(function (l, i) {
       var row = document.createElement('div'); row.className = 'lrow';
-      row.innerHTML = '<input type="text" maxlength="40" placeholder="Tile name" aria-label="Tile name" value="' + escHtml(l.label || '') + '">'
+      var cur = linkIcon(l.icon);
+      row.innerHTML = '<select aria-label="Tile icon" title="Tile icon">' + LINK_ICONS.map(function (x) { return '<option value="' + x[0] + '"' + (x[0] === cur ? ' selected' : '') + '>' + x[0] + ' ' + escHtml(x[1]) + '</option>'; }).join('') + '</select>'
+        + '<input type="text" maxlength="40" placeholder="Tile name" aria-label="Tile name" value="' + escHtml(l.label || '') + '">'
         + '<input type="text" maxlength="60" placeholder="Description (optional)" aria-label="Short description" value="' + escHtml(l.desc || '') + '">'
         + '<input type="url" placeholder="https://..." aria-label="Link address" value="' + escHtml(l.url || '') + '">'
         + '<button type="button" class="alt" aria-label="Remove this link tile">Remove</button>';
+      row.children[0].addEventListener('change', function (e) { l.icon = e.target.value; save(); renderPreview(); });
       ['label', 'desc', 'url'].forEach(function (f, j) {
-        row.children[j].addEventListener('input', function (e) { l[f] = e.target.value; save(); renderPreview(); });
+        row.children[j + 1].addEventListener('input', function (e) { l[f] = e.target.value; save(); renderPreview(); });
       });
-      row.children[3].addEventListener('click', function () { home.links.splice(i, 1); save(); renderLinks(); renderPreview(); });
+      row.children[4].addEventListener('click', function () { home.links.splice(i, 1); save(); renderLinks(); renderPreview(); });
       el.appendChild(row);
     });
     var add = $('add-link'); if (add) add.disabled = home.links.length >= MAX_LINKS;
@@ -4104,7 +4119,7 @@
   $('add-link').addEventListener('click', function () {
     if (!Array.isArray(home.links)) home.links = [];
     if (home.links.length >= MAX_LINKS) return;
-    home.links.push({ label: '', desc: '', url: '' }); save(); renderLinks();
+    home.links.push({ icon: LINK_ICONS[0][0], label: '', desc: '', url: '' }); save(); renderLinks();
     var rows = $('links').querySelectorAll('.lrow'); if (rows.length) rows[rows.length - 1].querySelector('input').focus();
   });
   var FIELDS = ['teacherName', 'teacherTitle', 'teacherEmail', 'mode', 'term', 'section', 'meeting', 'studyHall', 'courseUrl', 'blurb', 'house', 'tagline'];
