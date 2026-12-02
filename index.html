@@ -120,6 +120,10 @@
   .mods { margin-top:8px; }
   .mod { display:grid; grid-template-columns:24px 1fr; gap:8px; align-items:center; margin:6px 0; }
   .mod input[type=text] { padding:6px 9px; font-size:14px; }
+  .lrow { display:grid; grid-template-columns:1fr 1fr 1.4fr auto; gap:8px; align-items:center; margin:6px 0; }
+  .lrow input { padding:6px 9px; font-size:14px; }
+  .lrow button { padding:5px 12px; font-size:13px; }
+  @media (max-width: 700px) { .lrow { grid-template-columns:1fr; } }
   button { font:inherit; font-family:var(--f-display); font-size:15px; font-weight:600; border-radius:999px; padding:11px 22px; cursor:pointer; border:1.5px solid var(--navy); background:var(--navy); color:#fff; transition:background-color .15s, border-color .15s, box-shadow .2s, transform .2s, color .15s; }
   /* A light wash on hover: visible on navy buttons, invisible on white ones, so no class needs undoing. */
   button:hover:not(:disabled) { background-image:linear-gradient(rgba(255,255,255,.12), rgba(255,255,255,.12)); }
@@ -743,7 +747,7 @@
     <section class="screen" data-screen="q-home" hidden>
       <h2 class="q">Home page</h2>
       <div class="tiles two yn">
-        <button type="button" class="tile big" data-q="home" data-v="1"><span class="tt">Customize the home page</span><span class="ts">Theme, a short introduction, house, tagline and module cards.</span></button>
+        <button type="button" class="tile big" data-q="home" data-v="1"><span class="tt">Customize the home page</span><span class="ts">Theme, a short introduction, house, tagline, link tiles and module cards.</span></button>
         <button type="button" class="tile big" data-q="home" data-v="0"><span class="tt">Skip this step</span><span class="ts">Optima courses use the suggested theme for the subject with the teacher details. A Canvas export keeps its own home page.</span></button>
       </div>
     </section>
@@ -759,6 +763,9 @@
             <select id="f-house"><option value="">None</option><option value="galahad">Galahad (Perseverance)</option><option value="cincinnatus">Cincinnatus (Courage)</option><option value="nightingale">Nightingale (Service)</option><option value="odysseus">Odysseus (Self-Governance)</option></select></div>
           <div><label for="f-tagline">Tagline under the course name</label><input type="text" id="f-tagline" placeholder="Course Home · Start here every week."></div>
         </div>
+        <label>Link tiles</label>
+        <div id="links"></div>
+        <div class="actions" style="margin-top:4px;"><button type="button" class="sm alt" id="add-link">+ Add a link tile</button></div>
         <details class="no-pieces" id="mod-cards"><summary>Module cards (edit titles, untick to hide)</summary><div class="mods" id="mods"></div></details>
       </div>
       <div class="actions"><button type="button" class="next">Continue</button><button type="button" class="alt skip" data-q="home">Skip this step</button></div>
@@ -1264,7 +1271,7 @@
 
   function blankHome() {
     return { teacherName: '', teacherTitle: '', teacherEmail: '', mode: 'On-Demand', term: '', section: '', meeting: '',
-             studyHall: '', blurb: '', house: '', tagline: '',
+             studyHall: '', blurb: '', house: '', tagline: '', links: [],
              theme: '', modStyle: 'journey', courseUrl: '',
              tileOn: false, tileStyle: '', tilePeriod: null, tileDays: '', tileTime: '',
              modules: [], courseStart: '', dates: {}, itemOverrides: {}, moduleOverrides: {}, removed: {}, groups: null, weighted: null, coreQ: [] };
@@ -1300,6 +1307,12 @@
   function escML(str) {
     return esc(str).split('\n').map(function (l) { return l.trim(); })
       .filter(function (l, i, a) { return l !== '' || (i > 0 && i < a.length - 1); }).join('<br />');
+  }
+  // A link tile needs a name and an address; an address typed without http(s):// gets https://.
+  function linkUrl(u) { u = String(u || '').trim(); if (!u) return ''; return /^(https?:|mailto:)/i.test(u) ? u : 'https://' + u.replace(/^\/+/, ''); }
+  function homeLinks(h) {
+    return (h.links || []).map(function (l) { return { label: String(l.label || '').trim(), desc: String(l.desc || '').trim(), url: linkUrl(l.url) }; })
+      .filter(function (l) { return l.label && l.url; });
   }
   function href(url) { url = String(url || '').trim(); return url ? esc(url) : '#'; }
   function slug(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
@@ -1389,6 +1402,8 @@
     if (String(h.studyHall || '').trim()) {
       tiles.push({ icon: '\ud83c\udf93', label: 'Study Hall', desc: h.meeting || 'Office hours & support', url: h.studyHall, blank: true });
     }
+    // Teacher-added link tiles, after the standard ones, in the order given.
+    homeLinks(h).forEach(function (l) { tiles.push({ icon: '\ud83d\udd17', label: l.label, desc: l.desc, url: l.url, blank: true }); });
     out.push('<div style="display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 26px;">');
     tiles.forEach(function (t) {
       out.push('<a href="' + href(t.url) + '"' + (t.blank ? ' target="_blank" rel="noopener"' : '') + ' style="' + TILE + '">');
@@ -4066,7 +4081,32 @@
       row.children[1].addEventListener('input', function (e) { m.title = e.target.value; save(); renderPreview(); });
       el.appendChild(row);
     });
+    renderLinks();
   }
+  var MAX_LINKS = 8;
+  function renderLinks() {
+    var el = $('links'); if (!el) return; el.innerHTML = '';
+    if (!Array.isArray(home.links)) home.links = [];
+    home.links.forEach(function (l, i) {
+      var row = document.createElement('div'); row.className = 'lrow';
+      row.innerHTML = '<input type="text" maxlength="40" placeholder="Tile name" aria-label="Tile name" value="' + escHtml(l.label || '') + '">'
+        + '<input type="text" maxlength="60" placeholder="Description (optional)" aria-label="Short description" value="' + escHtml(l.desc || '') + '">'
+        + '<input type="url" placeholder="https://..." aria-label="Link address" value="' + escHtml(l.url || '') + '">'
+        + '<button type="button" class="alt" aria-label="Remove this link tile">Remove</button>';
+      ['label', 'desc', 'url'].forEach(function (f, j) {
+        row.children[j].addEventListener('input', function (e) { l[f] = e.target.value; save(); renderPreview(); });
+      });
+      row.children[3].addEventListener('click', function () { home.links.splice(i, 1); save(); renderLinks(); renderPreview(); });
+      el.appendChild(row);
+    });
+    var add = $('add-link'); if (add) add.disabled = home.links.length >= MAX_LINKS;
+  }
+  $('add-link').addEventListener('click', function () {
+    if (!Array.isArray(home.links)) home.links = [];
+    if (home.links.length >= MAX_LINKS) return;
+    home.links.push({ label: '', desc: '', url: '' }); save(); renderLinks();
+    var rows = $('links').querySelectorAll('.lrow'); if (rows.length) rows[rows.length - 1].querySelector('input').focus();
+  });
   var FIELDS = ['teacherName', 'teacherTitle', 'teacherEmail', 'mode', 'term', 'section', 'meeting', 'studyHall', 'courseUrl', 'blurb', 'house', 'tagline'];
   function fillForm() { FIELDS.forEach(function (f) { $('f-' + f).value = home[f] || ($('f-' + f).tagName === 'SELECT' ? $('f-' + f).options[0].value : ''); }); }
   function readForm() { FIELDS.forEach(function (f) { home[f] = $('f-' + f).value; }); }
@@ -6997,7 +7037,7 @@
       var TT = THEMES[home.theme] || THEMES.classic;
       var pubMods = (kit.modules || []).filter(function (m) { return m.published; });
       return home.theme !== themeForSubject(course.subject) || !!(String(home.blurb || '').trim() || home.house)
-        || (!!String(home.tagline || '').trim() && home.tagline !== TT.tagline) || home.modStyle !== 'journey'
+        || (!!String(home.tagline || '').trim() && home.tagline !== TT.tagline) || home.modStyle !== 'journey' || homeLinks(home).length > 0
         || (home.modules || []).some(function (m, i) { var k = pubMods[i]; return !m.show || !k || m.title !== k.title; });
     }
     if (q === 'tile') return !!home.tileOn && !!(home.tileStyle || home.tilePeriod != null || home.tileDays || home.tileTime);
@@ -7022,7 +7062,7 @@
   function resetPanel(q) {
     if (!kit || !course) return;
     if (q === 'home') {
-      home.blurb = ''; home.house = ''; home.tagline = ''; home.modStyle = 'journey';
+      home.blurb = ''; home.house = ''; home.tagline = ''; home.modStyle = 'journey'; home.links = [];
       applyTheme(themeForSubject(course.subject));
       home.modules = (kit.modules || []).filter(function (m) { return m.published; }).map(function (m) { return { gid: m.gid, title: m.title, show: true }; });
       fillForm(); renderStyle(); renderMods();
