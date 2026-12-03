@@ -47,6 +47,17 @@
   },
   {
    "date": "2026-12-03",
+   "code": "1001070",
+   "course": "M/J Language Arts 3",
+   "grade": "8",
+   "subject": "English Language Arts",
+   "kit": "1001070-m5-sparkle",
+   "unit": "The Lottery",
+   "modules": 2,
+   "sparkle": true
+  },
+  {
+   "date": "2026-12-03",
    "code": "1202340",
    "course": "Precalculus Honors",
    "grade": "9-12",
