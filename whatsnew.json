@@ -2,6 +2,17 @@
  "since": "2026-11-13",
  "units": [
   {
+   "date": "2026-12-03",
+   "code": "1001370",
+   "course": "English III",
+   "grade": "11",
+   "subject": "English Language Arts",
+   "kit": "1001370-m4-sparkle",
+   "unit": "Fahrenheit 451",
+   "modules": 8,
+   "sparkle": true
+  },
+  {
    "date": "2026-12-02",
    "code": "1001350",
    "course": "English 2 Honors",
