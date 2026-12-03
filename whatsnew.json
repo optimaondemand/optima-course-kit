@@ -3,6 +3,17 @@
  "units": [
   {
    "date": "2026-12-03",
+   "code": "1001340",
+   "course": "English 2",
+   "grade": "10",
+   "subject": "English Language Arts",
+   "kit": "1001340-m4-sparkle",
+   "unit": "The Great Gatsby",
+   "modules": 9,
+   "sparkle": true
+  },
+  {
+   "date": "2026-12-03",
    "code": "1001370",
    "course": "English III",
    "grade": "11",
