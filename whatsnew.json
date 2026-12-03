@@ -3,6 +3,17 @@
  "units": [
   {
    "date": "2026-12-02",
+   "code": "1001350",
+   "course": "English 2 Honors",
+   "grade": "10",
+   "subject": "English Language Arts",
+   "kit": "1001350-m3-sparkle",
+   "unit": "A Midsummer Night's Dream",
+   "modules": 9,
+   "sparkle": true
+  },
+  {
+   "date": "2026-12-02",
    "code": "1001410",
    "course": "English IV Honors",
    "grade": "12",
@@ -10,6 +21,17 @@
    "kit": "1001410-m3-sparkle",
    "unit": "What We Become",
    "modules": 9,
+   "sparkle": true
+  },
+  {
+   "date": "2026-12-02",
+   "code": "1210300",
+   "course": "Probability and Statistics Honors",
+   "grade": "9-12",
+   "subject": "Mathematics",
+   "kit": "1210300-s2-sparkle",
+   "unit": "Semester 2 · Sparkle",
+   "modules": 6,
    "sparkle": true
   },
   {
