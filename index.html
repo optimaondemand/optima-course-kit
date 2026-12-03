@@ -319,6 +319,15 @@
   .policy-note { font-size:21px; font-weight:700; line-height:1.35; color:var(--navy); background:var(--soft); border-left:6px solid var(--gold); padding:14px 18px; margin:14px 0; }
   .pieces .pieces-only { display:revert; }
   .pieces .no-pieces { display:none; }
+  /* Homeroom: a home page and tile with no course behind them. */
+  .hr-only { display:none; }
+  .homeroom .hr-only { display:revert; }
+  .homeroom .no-hr { display:none; }
+  #hr-find[hidden] { display:none; }
+  #step3b.hr-file .hr-fields, #step3b:not(.hr-file) .hr-filebox { display:none; }
+  .hr-photo { display:flex; align-items:center; gap:14px; margin-top:6px; }
+  .hr-photo img { width:72px; height:72px; border-radius:50%; object-fit:cover; border:3px solid var(--line); }
+  .hr-photo .none { width:72px; height:72px; border-radius:50%; background:var(--soft); border:3px dashed var(--line); }
   .cgrp { grid-column:1 / -1; display:flex; align-items:center; gap:12px; font-family:var(--f-display); font-size:12px; font-weight:700; letter-spacing:1.4px; text-transform:uppercase; color:var(--mute); margin:12px 0 -2px; }
   .cgrp::after { content:""; flex:1; height:1px; background:var(--line); }
   .up-drop { display:block; border:2px dashed #CBD4E3; border-radius:var(--r-md); padding:32px 20px; text-align:center; cursor:pointer; margin-top:16px; background:var(--soft); transition:border-color .15s, background-color .15s; }
@@ -640,6 +649,11 @@
         <div class="hint">Every course in the subject, all grades, on one screen.</div>
         <div class="tiles subjects" id="t-allsubjects"></div>
       </div>
+      <div id="hr-find" hidden>
+        <div class="tiles subjects"><div class="cgrp">Homeroom</div>
+          <button type="button" class="tile subject" id="t-homeroom"><img src="tiles/upper-homeroom.jpg" alt="" loading="lazy"><span class="tt">Homeroom</span><span class="tm">Home page and course tile</span></button>
+        </div>
+      </div>
     </section>
 
     <section class="screen" data-screen="upload" hidden>
@@ -722,22 +736,22 @@
 
     <section class="screen" data-screen="details" hidden>
       <h2 class="q">Teacher details</h2>
-      <div class="hint">These go on your course home page and syllabus. They are remembered on this computer for your next course.</div>
+      <div class="hint" id="details-hint">These go on your course home page and syllabus. They are remembered on this computer for your next course.</div>
       <div class="step" id="step3">
         <div class="row">
           <div><label for="f-teacherName">Your name, as students see it</label><input type="text" id="f-teacherName" placeholder="Ms. Rivera"></div>
           <div><label for="f-teacherTitle">Title</label><input type="text" id="f-teacherTitle" placeholder="Course Instructor"></div>
         </div>
-        <label for="f-teacherEmail">Email</label><input type="email" id="f-teacherEmail" placeholder="you@optimaed.com">
-        <div class="row">
+        <div class="no-hr"><label for="f-teacherEmail">Email</label><input type="email" id="f-teacherEmail" placeholder="you@optimaed.com"></div>
+        <div class="row no-hr">
           <div><label for="f-mode">Course mode</label><select id="f-mode"><option value="On-Demand">On-Demand</option><option value="Live">Live</option></select></div>
           <div><label for="f-term">Term</label><input type="text" id="f-term" placeholder="Fall 2026"></div>
         </div>
-        <div class="row">
+        <div class="row no-hr">
           <div><label for="f-section">Section</label><input type="text" id="f-section" placeholder="Section 2"></div>
           <div><label for="f-meeting">Study Hall or class meeting</label><input type="text" id="f-meeting" placeholder="Study Hall: Thursdays, 1:00 PM ET"></div>
         </div>
-        <label for="f-studyHall">Study Hall link (Teams), optional</label><input type="url" id="f-studyHall" placeholder="https://teams.microsoft.com/...">
+        <div class="no-hr"><label for="f-studyHall">Study Hall link (Teams), optional</label><input type="url" id="f-studyHall" placeholder="https://teams.microsoft.com/..."></div>
         <div class="pieces-only">
           <label for="f-courseUrl">Canvas course link, optional</label><input type="url" id="f-courseUrl" placeholder="https://optimaoaoteam.instructure.com/courses/1234">
           <div class="hint" id="f-courseUrl-hint">Copy it from the browser address bar while the course is open. It makes the Syllabus and Modules buttons on the home page work; without it those two buttons are left off.</div>
@@ -759,9 +773,23 @@
       <div class="skiptop"><button type="button" class="sm alt skip" data-q="home">Skip this step</button> Restores the defaults for this part.</div>
       <div class="step" id="step3b">
         <div id="style-panel"><div class="hint">Choose a kit first.</div></div>
-        <label for="f-blurb">A few lines about you, optional</label><textarea id="f-blurb" placeholder="What you teach, what you love about it, one thing students should ask you about."></textarea>
+        <div class="hr-only">
+          <label for="hr-vc">Virtual Campus Tutorials link</label><input type="url" id="hr-vc" placeholder="https://...">
+          <label>About the teacher</label>
+          <div class="seg" id="hr-about-seg" role="group" aria-label="About the teacher"><button type="button" data-v="fields" aria-pressed="true">Fill in an About me</button><button type="button" data-v="file" aria-pressed="false">Upload my About the Teacher file</button></div>
+          <div class="hr-filebox">
+            <label for="hr-file">About the Teacher file (PDF, Word, PowerPoint or image)</label><input type="file" id="hr-file" accept=".pdf,.doc,.docx,.ppt,.pptx,.png,.jpg,.jpeg">
+            <div class="hint" id="hr-file-note"></div>
+          </div>
+          <div class="hr-fields">
+            <label for="hr-photo">Photo, optional</label>
+            <div class="hr-photo"><span id="hr-photo-show"><span class="none"></span></span><input type="file" id="hr-photo" accept="image/*"><button type="button" class="sm alt" id="hr-photo-clear" hidden>Remove</button></div>
+            <label for="hr-email">Email</label><input type="email" id="hr-email" placeholder="you@optimaed.com">
+          </div>
+        </div>
+        <div class="hr-fields"><label for="f-blurb" id="f-blurb-label">A few lines about you, optional</label><textarea id="f-blurb" placeholder="What you teach, what you love about it, one thing students should ask you about."></textarea></div>
         <div class="row">
-          <div><label for="f-house">Your house, optional</label>
+          <div class="hr-fields"><label for="f-house">Your house, optional</label>
             <select id="f-house"><option value="">None</option><option value="galahad">Galahad (Perseverance)</option><option value="cincinnatus">Cincinnatus (Courage)</option><option value="nightingale">Nightingale (Service)</option><option value="odysseus">Odysseus (Self-Governance)</option></select></div>
           <div><label for="f-tagline">Tagline under the course name</label><input type="text" id="f-tagline" placeholder="Course Home · Start here every week."></div>
         </div>
@@ -798,9 +826,9 @@
         <div class="tilefields">
           <div class="row">
             <div><label for="tl-style">Tile art</label><select id="tl-style"></select></div>
-            <div><label for="tl-period">Class period or section</label><input type="text" id="tl-period" placeholder="Period 3"></div>
+            <div class="no-hr"><label for="tl-period">Class period or section</label><input type="text" id="tl-period" placeholder="Period 3"></div>
           </div>
-          <div class="row">
+          <div class="row no-hr">
             <div><label for="tl-days">Days (optional)</label><input type="text" id="tl-days" placeholder="Mon &amp; Wed"></div>
             <div><label for="tl-time">Time (optional)</label><input type="text" id="tl-time" placeholder="10:00&ndash;10:50 AM ET"></div>
           </div>
@@ -1073,7 +1101,8 @@
         <ol class="check">
           <li>Unzip the file. To paste HTML, open an .html file in Notepad and copy everything, or use the Copy buttons above.</li>
           <li><b>Home page:</b> Pages &rarr; <b>+ Page</b> (or Edit an existing home page) &rarr; the HTML editor button (&lt;/&gt;) &rarr; paste the home page HTML &rarr; <b>Save</b>. In the Pages list, open the page&rsquo;s menu &rarr; <b>Use as Front Page</b>. Then Home &rarr; <b>Choose Home Page</b> &rarr; <b>Pages Front Page</b>.</li>
-          <li><b>Syllabus:</b> Syllabus &rarr; <b>Edit</b> &rarr; the HTML editor button &rarr; select all, paste the syllabus HTML &rarr; <b>Update Syllabus</b>.</li>
+          <li class="hr-only"><b>About the Teacher file or photo:</b> Files &rarr; <b>Upload</b> &rarr; choose <b>about-the-teacher</b> or <b>teacher-photo.jpg</b> from the zip, into the top folder, with the name unchanged. The home page links to them by name.</li>
+          <li class="no-hr"><b>Syllabus:</b> Syllabus &rarr; <b>Edit</b> &rarr; the HTML editor button &rarr; select all, paste the syllabus HTML &rarr; <b>Update Syllabus</b>.</li>
           <li><b>Course tile:</b> Settings &rarr; <b>Course Details</b> &rarr; <b>Image</b> &rarr; upload the .png &rarr; <b>Update Course Details</b>.</li>
         </ol>
         </details>
@@ -1145,6 +1174,9 @@
   var TEAMS_TECH_HELP = 'https://teams.microsoft.com/l/meetup-join/19%3ameeting_YWVmZjZjZDEtNjIxZS00ZDcyLWJmYjktZTc2MmYzNDU1ZThh%40thread.v2/0?context=%7b%22Tid%22%3a%22c7b2fe95-5305-4143-a425-262bd0ed6d5e%22%2c%22Oid%22%3a%22213a79fc-fe79-4a88-908c-fe6868f93e92%22%7d';
   var OWL = 'https://raw.githubusercontent.com/optimaondemand/optima-assets/eeb0b335630058906d52f478028361d352253a93/images/Optima%20Final%20Circle%20-%20Owl%20Only.png';
   var CREST_BASE = 'https://optimaondemand.github.io/teacher-homepages/houses/';
+  // The Virtual Campus Tutorials link for every homeroom home page. Empty until the
+  // curriculum team sets it; until then each teacher pastes it on the Home page step.
+  var VC_TUTORIALS_URL = '';
   var HOUSES = {
     galahad:     { label: 'Galahad',     virtue: 'Perseverance',    color: '#1E4620', img: 'galahad.png' },
     cincinnatus: { label: 'Cincinnatus', virtue: 'Courage',         color: '#8C1A0E', img: 'cincinnatus.png' },
@@ -1380,7 +1412,8 @@
     out.push('<div><div style="font-size: 24px; color: #ffffff; line-height: 1.2;">Optima Academy Online</div><div style="font-size: 12px; color: ' + TH.bright + ';">An Education Experience Company</div></div>');
     out.push('</div>');
     out.push('<div style="font-size: 40px; color: #ffffff; margin-bottom: 4px; letter-spacing: 0.5px;">' + esc(title) + '</div>');
-    var tagline = String(h.tagline || '').trim() || 'Course Home \u00b7 Start here every week.';
+    var hr = !!o.homeroom;
+    var tagline = String(h.tagline || '').trim() || (hr ? 'Homeroom \u00b7 Start here.' : 'Course Home \u00b7 Start here every week.');
     out.push('<div style="font-size: 16px; color: rgba(255,255,255,0.75);">' + esc(tagline) + '</div>');
     var chips = [];
     function chip(label, value, inner) {
@@ -1410,6 +1443,16 @@
       { icon: '\ud83d\udcda', label: 'Modules', desc: 'Every week, in order', url: L.modules },
       { icon: '\ud83d\udd27', label: 'Tech Help', desc: 'Live support with the tech team', url: TEAMS_TECH_HELP, blank: true }
     ].filter(function (t) { return t.url; });
+    // Homeroom: Announcements, the Virtual Campus Tutorials and, when the teacher
+    // uploads one, their About the Teacher file. No syllabus, modules or study hall.
+    if (hr) {
+      tiles = [
+        { icon: '📣', label: 'Announcements', desc: 'News from your homeroom and the school', url: o.base ? o.base + '/announcements' : '' },
+        { icon: '🎓', label: 'Virtual Campus Tutorials', desc: 'Guides to the virtual campus', url: linkUrl(h.hrVcUrl || VC_TUTORIALS_URL), blank: true }
+      ];
+      if (h.hrAbout === 'file' && o.aboutFile) tiles.push({ icon: '👋', label: 'About the Teacher', desc: 'Get to know your teacher', url: o.base ? o.base + '/file_contents/course%20files/' + encodeURIComponent(o.aboutFile) : '', blank: true });
+      tiles = tiles.filter(function (t) { return t.url; });
+    } else
     // The fourth tile only exists once a teacher has a study hall link.
     if (String(h.studyHall || '').trim()) {
       tiles.push({ icon: '\ud83c\udf93', label: 'Study Hall', desc: h.meeting || 'Office hours & support', url: h.studyHall, blank: true });
@@ -1429,10 +1472,13 @@
     // Meet the teacher, and every line in it, appears only when it has
     // something to say - so blanking a field here removes it from the page.
     var hasTeacherBits = teacher || String(h.blurb || '').trim() || h.house;
+    // A homeroom teacher who uploads an About the Teacher file gets the tile, not the card.
+    if (hr && h.hrAbout === 'file') hasTeacherBits = false;
     if (hasTeacherBits) {
       var who = teacher || 'Your teacher';
       out.push('<div style="background: #FFFFFF; border: 1px solid #D0D9E8; border-top: 4px solid ' + TH.accent + '; border-radius: 8px; padding: 24px 26px; margin-bottom: 22px; display: flex; flex-wrap: wrap; gap: 26px; align-items: flex-start;">');
-      out.push('<div style="flex: 0 0 auto;"><div style="width: 150px; height: 150px; border-radius: 50%; border: 4px solid ' + TH.accent + '; background: #EDF1F9; color: #0e1c42; font-size: 46px; text-align: center; line-height: 142px; letter-spacing: 1px;">' + esc(initialsFor(who)) + '</div></div>');
+      if (hr && o.photo && o.base) out.push('<div style="flex: 0 0 auto;"><img src="' + esc(o.base + '/file_contents/course%20files/' + encodeURIComponent(o.photo)) + '" alt="' + esc(who) + '" style="width: 150px; height: 150px; border-radius: 50%; border: 4px solid ' + TH.accent + '; object-fit: cover; display: block;" /></div>');
+      else out.push('<div style="flex: 0 0 auto;"><div style="width: 150px; height: 150px; border-radius: 50%; border: 4px solid ' + TH.accent + '; background: #EDF1F9; color: #0e1c42; font-size: 46px; text-align: center; line-height: 142px; letter-spacing: 1px;">' + esc(initialsFor(who)) + '</div></div>');
       out.push('<div style="flex: 1 1 300px; min-width: 0;">');
       out.push('<div style="font-size: 12px; letter-spacing: 1px; color: #6b7a99;">YOUR TEACHER</div>');
       out.push('<div style="font-size: 25px; color: #0e1c42; margin-top: 3px;">' + esc(who) + '</div>');
@@ -1498,7 +1544,7 @@
     var foot = '<span style="color: ' + TH.bright + ';">Optima Academy Online</span> &middot; ' + esc(title);
     if (String(h.section || '').trim()) foot += ' &middot; ' + esc(h.section);
     if (teacher) foot += ' &middot; ' + esc(teacher);
-    out.push('<div style="' + FOOTS + '"><div style="font-size: 18px; color: #ffffff; margin-bottom: 7px;">' + foot + '</div><div style="font-size: 13px; color: rgba(255,255,255,0.4);">&copy; Optima Academy Online &middot; An Education Experience Company &middot; kit ' + esc(k.version || '') + '</div></div>');
+    out.push('<div style="' + FOOTS + '"><div style="font-size: 18px; color: #ffffff; margin-bottom: 7px;">' + foot + '</div><div style="font-size: 13px; color: rgba(255,255,255,0.4);">&copy; Optima Academy Online &middot; An Education Experience Company' + (hr ? '' : ' &middot; kit ' + esc(k.version || '')) + '</div></div>');
     out.push('</div>');
     return out.join('');
   }
@@ -4132,6 +4178,11 @@
   }
   function currentHtml() {
     if (!(course && kit)) return '';
+    if (homeroomPath() && kit.homeroom) {
+      // No section, term, meeting or study hall on a homeroom page, even when the profile has them.
+      var hh = Object.assign({}, home, { term: '', section: '', meeting: '', studyHall: '', mode: '' });
+      return buildHome(course, kit, hh, { standalone: true, homeroom: true, base: canvasCourseBase(home.courseUrl), aboutFile: hrAboutName(), photo: home.hrPhoto ? HR_PHOTO : '' });
+    }
     if (piecesPath()) return buildHome(course, kit, home, { standalone: true, base: canvasCourseBase(home.courseUrl) });
     if (!home.onlyModules || !home.onlyModules.length) return buildHome(course, kit, home);
     var keptGid = {}; keptModules().forEach(function (m) { keptGid[m.gid] = true; });
@@ -4473,6 +4524,8 @@
       return;
     }
     var html = currentHtml();
+    // The homeroom photo lives in Canvas Files once uploaded; here it shows from this computer.
+    if (html && homeroomPath() && home.hrPhoto) html = html.replace(/src="[^"]*\/file_contents\/course%20files\/teacher-photo\.jpg"/, 'src="' + home.hrPhoto + '"');
     // Rendered inline (the emitted page is fully inline-styled, like Canvas shows it);
     // Canvas tokens become dead links here because they only resolve on import.
     $('preview').innerHTML = html
@@ -5434,6 +5487,8 @@
   function kitTile() {
     var live = home.mode === 'Live';
     var auto = tileStyleForSubject(course ? course.subject : '', course ? gradeSortKey(course) : '');
+    // Homeroom: the generic homeroom art, the teacher's name, no period, schedule or mode pill.
+    if (course && course.homeroom) return { style: styleFor(home.tileStyle) ? home.tileStyle : styleKey(auto), title: 'Homeroom', teacher: home.teacherName || '', mode: 'None', period: '', days: '', time: '' };
     return {
       style: styleFor(home.tileStyle) ? home.tileStyle : styleKey(auto),
       title: course ? course.title : '', teacher: home.teacherName || '',
@@ -5481,12 +5536,17 @@
   function piecesTileChanged() { return !!(home.tileStyle || home.tilePeriod != null || home.tileDays || home.tileTime); }
   function piecesNames() {
     var base = slug(course.title) || 'course', who = slug(home.teacherName) || 'teacher';
+    if (course.homeroom) return { home: base + '-home-page-' + who + '.html', tile: base + '-course-tile-' + who + '.png', zip: base + '-' + who + '-home-tile.zip' };
     return { home: base + '-home-page-' + who + '.html', syllabus: syllabusFilename(), tile: base + '-course-tile-' + who + '.png', zip: base + '-' + who + '-home-syllabus-tile.zip' };
   }
   function buildPieces() {
     var n = piecesNames(), zip = new JSZip(), canvas = document.createElement('canvas');
     zip.file(n.home, currentHtml());
-    zip.file(n.syllabus, syllabusHtml());
+    if (course.homeroom) {
+      // Homeroom: no syllabus; the About the Teacher file or the photo go in for Canvas Files.
+      if (home.hrAbout === 'file' && hrFiles.about) zip.file(hrAboutName(), hrFiles.about);
+      if (home.hrAbout !== 'file' && home.hrPhoto) zip.file(HR_PHOTO, dataUrlBlob(home.hrPhoto));
+    } else zip.file(n.syllabus, syllabusHtml());
     return drawKitTile(canvas).then(function () { return tilePng(canvas, false); }).then(function (png) {
       zip.file(n.tile, png);
       return zip.generateAsync({ type: 'blob' });
@@ -5505,7 +5565,7 @@
     $('tl-period').value = d.period; $('tl-period').disabled = d.mode !== 'Live';
     $('tl-period').placeholder = d.mode === 'Live' ? 'Period 3' : 'On-Demand tiles carry no period';
     $('tl-days').value = d.days; $('tl-time').value = d.time;
-    $('tl-derived').textContent = 'From your details: ' + (d.teacher || '[your name]') + ' \u00b7 ' + d.title + ' \u00b7 ' + (d.mode === 'Live' ? 'Live' : 'On-Demand') + ' section. Go back to Tell us about you to change them and they change here.';
+    $('tl-derived').textContent = course.homeroom ? 'From your details: ' + (d.teacher || '[your name]') + ' · Homeroom. Go back to Teacher details to change your name.' : 'From your details: ' + (d.teacher || '[your name]') + ' \u00b7 ' + d.title + ' \u00b7 ' + (d.mode === 'Live' ? 'Live' : 'On-Demand') + ' section. Go back to Tell us about you to change them and they change here.';
     drawKitTile($('tile-prev')).catch(function (e) { $('tl-status').textContent = 'Could not draw the tile: ' + e.message; });
   }
   function wireTilePanel() {
@@ -5685,7 +5745,91 @@
   var PROFILE_FIELDS = ['teacherName', 'teacherTitle', 'teacherEmail', 'mode', 'term', 'section', 'meeting', 'studyHall'];
   var J = { path: '', screen: 'welcome', mode: '', scope: '', want: {}, history: [], modSel: null };
   function uploadPath() { return J.path === 'upload'; }
-  function piecesPath() { return J.path === 'pieces'; }
+  // Homeroom rides the home page / tile path: a standalone home page and a tile, with
+  // no course content, no syllabus, and no section or period.
+  function homeroomPath() { return J.path === 'homeroom'; }
+  function piecesPath() { return J.path === 'pieces' || J.path === 'homeroom'; }
+  // Files a homeroom teacher adds (About the Teacher file, photo) stay in memory only.
+  var hrFiles = { about: null, photo: null };
+  function hrAboutName() { var f = hrFiles.about; if (!f) return ''; var m = /\.([a-z0-9]+)$/i.exec(f.name || ''); return 'about-the-teacher' + (m ? '.' + m[1].toLowerCase() : ''); }
+  var HR_PHOTO = 'teacher-photo.jpg';
+  function homeroomCourse() {
+    var k = { id: 'homeroom', label: 'Homeroom', homeroom: true, status: 'ready', version: '', modules: [], groups: [], graded_items: [], contents: [], wiki: [], settings: {} };
+    return { code: '', title: 'Homeroom', grade: '', subject: 'Homeroom', kits: [k], homeroom: true };
+  }
+  function startHomeroom() {
+    if (!homeroomPath()) J.hrFrom = J.path || 'pieces';
+    J.path = 'homeroom'; J.mode = 'configure'; J.scope = 'all'; J.want = {}; J.modSel = null;
+    course = homeroomCourse();
+    return selectKit(course.kits[0]).then(function () {
+      if (!home.hrAbout) home.hrAbout = 'fields';
+      save(); saveJourney(); go('details');
+    });
+  }
+  // The Homeroom bits of the shared screens: labels, the About the teacher switch, the file and photo.
+  function renderHomeroomBits() {
+    var hr = homeroomPath(), on = hr && course && course.homeroom;
+    $('hr-find').hidden = !(J.screen === 'grade' && /^(customize|pieces|homeroom)$/.test(J.path));
+    $('details-hint').textContent = hr ? 'These go on your homeroom home page and tile. They are remembered on this computer.' : 'These go on your course home page and syllabus. They are remembered on this computer for your next course.';
+    $('f-courseUrl-hint').textContent = hr
+      ? 'Copy it from the browser address bar while your homeroom course is open. It makes the Announcements button, your About the Teacher file and your photo work; without it those are left off.'
+      : 'Copy it from the browser address bar while the course is open. It makes the Syllabus and Modules buttons on the home page work; without it those two buttons are left off.';
+    $('f-blurb-label').textContent = hr ? 'About me, optional' : 'A few lines about you, optional';
+    var fileMode = !!on && home.hrAbout === 'file';
+    $('step3b').classList.toggle('hr-file', fileMode);
+    if (!on) return;
+    $('hr-about-seg').querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === (home.hrAbout || 'fields'))); });
+    if (document.activeElement !== $('hr-vc')) $('hr-vc').value = home.hrVcUrl || VC_TUTORIALS_URL;
+    if (document.activeElement !== $('hr-email')) $('hr-email').value = home.teacherEmail || '';
+    var base = canvasCourseBase(home.courseUrl);
+    $('hr-file-note').textContent = hrFiles.about
+      ? 'Selected: ' + hrFiles.about.name + '. It goes in the download as ' + hrAboutName() + '.' + (base ? '' : ' The About the Teacher button needs your Canvas course link under Teacher details.')
+      : 'Select the file again after closing this page; files are not kept on this computer.';
+    $('hr-photo-show').innerHTML = home.hrPhoto ? '<img src="' + escHtml(home.hrPhoto) + '" alt="Your photo">' : '<span class="none"></span>';
+    $('hr-photo-clear').hidden = !home.hrPhoto;
+  }
+  // A photo is cut to a 400 px square JPEG, small enough to keep on this computer.
+  function readPhoto(file) {
+    return new Promise(function (res, rej) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        var s = Math.min(img.naturalWidth, img.naturalHeight), c = document.createElement('canvas');
+        c.width = c.height = 400;
+        c.getContext('2d').drawImage(img, (img.naturalWidth - s) / 2, (img.naturalHeight - s) / 2, s, s, 0, 0, 400, 400);
+        URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', 0.88));
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); rej(new Error('not an image')); };
+      img.src = url;
+    });
+  }
+  function dataUrlBlob(d) {
+    var m = /^data:([^;]+);base64,(.*)$/.exec(d || ''); if (!m) return null;
+    var bin = atob(m[2]), a = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+    return new Blob([a], { type: m[1] });
+  }
+  function hrRefresh() { save(); renderHomeroomBits(); renderPreview(); }
+  function wireHomeroom() {
+    $('t-homeroom').addEventListener('click', function () { startHomeroom().catch(function (e) { status('Could not open Homeroom: ' + e.message, 'err'); }); });
+    $('hr-vc').addEventListener('input', function () { home.hrVcUrl = this.value; hrRefresh(); });
+    $('hr-email').addEventListener('input', function () { home.teacherEmail = this.value; $('f-teacherEmail').value = this.value; saveProfile(); hrRefresh(); });
+    $('hr-about-seg').querySelectorAll('button').forEach(function (b) {
+      b.addEventListener('click', function () { home.hrAbout = this.dataset.v; hrRefresh(); });
+    });
+    $('hr-file').addEventListener('change', function () { hrFiles.about = this.files && this.files[0] || null; hrRefresh(); });
+    $('hr-photo').addEventListener('change', function () {
+      var f = this.files && this.files[0], input = this; if (!f) return;
+      readPhoto(f).then(function (d) { home.hrPhoto = d; input.value = ''; hrRefresh(); }, function () { input.value = ''; status('That file is not an image.', 'err'); });
+    });
+    $('hr-photo-clear').addEventListener('click', function () { home.hrPhoto = ''; hrRefresh(); });
+  }
+  // Leaving Homeroom for a real course on the same screen puts the teacher back on the path they came from.
+  function leaveHomeroom() {
+    if (!homeroomPath()) return;
+    J.path = J.hrFrom || 'pieces'; J.mode = J.path === 'pieces' ? 'configure' : '';
+    if (course && course.homeroom) { course = null; kit = null; }
+    saveJourney();
+  }
   var PANE_SCREENS = { preview: 1, details: 1, home: 1, syllabus: 1, dates: 1, publish: 1, names: 1, gradebook: 1, generate: 1 };
   var NEEDS_KIT = { preview: 1, details: 1, home: 1, tile: 1, syllabus: 1, dates: 1, publish: 1, names: 1, gradebook: 1, review: 1, generate: 1, 'q-home': 1, 'q-tile': 1, 'q-syllabus': 1, 'q-dates': 1, 'q-publish': 1, 'q-names': 1, 'q-gradebook': 1 };
   var NEEDS_COURSE = { mode: 1, part: 1, modules: 1 };
@@ -5733,11 +5877,12 @@
   }
 
   function saveJourney() {
-    try { var u = uiPref(); u.journey = { path: J.path, screen: J.screen, mode: J.mode, scope: J.scope, want: J.want }; localStorage.setItem(UI_STORE, JSON.stringify(u)); } catch (e) { /* ignore */ }
+    try { var u = uiPref(); u.journey = { path: J.path, screen: J.screen, mode: J.mode, scope: J.scope, want: J.want, hrFrom: J.hrFrom }; localStorage.setItem(UI_STORE, JSON.stringify(u)); } catch (e) { /* ignore */ }
   }
   function loadJourney() {
     var j = uiPref().journey || {};
-    J.path = /^(fetch|customize|upload|pieces)$/.test(j.path || '') ? j.path : '';
+    J.path = /^(fetch|customize|upload|pieces|homeroom)$/.test(j.path || '') ? j.path : '';
+    J.hrFrom = /^(customize|pieces)$/.test(j.hrFrom || '') ? j.hrFrom : '';
     J.mode = j.mode === 'preview' || j.mode === 'configure' ? j.mode : '';
     J.scope = j.scope === 'modules' ? 'modules' : (j.scope === 'all' ? 'all' : '');
     J.want = (j.want && typeof j.want === 'object') ? j.want : {};
@@ -5745,6 +5890,8 @@
     // A reload keeps the course but not the kit, so kit screens fall back to the choice before them.
     // A teacher's own file is never stored, so a reload asks for it again.
     if (J.path === 'upload' && (NEEDS_KIT[s] || NEEDS_COURSE[s]) && !kit) s = 'upload';
+    // Homeroom needs no store kit: a reload rebuilds it and returns to the same step.
+    if (J.path === 'homeroom' && s !== 'welcome' && s !== 'grade' && !kit) { J.hrResume = s; s = 'grade'; }
     if (NEEDS_KIT[s] && !kit) s = course ? (j.path === 'pieces' ? 'course' : 'modules') : 'welcome';
     // The semester screen is retired: no path passes through it.
     if (s === 'part') s = course ? (j.path === 'pieces' ? 'course' : 'modules') : 'welcome';
@@ -5761,6 +5908,7 @@
     // One screen picks the content: the module list (every semester and Sparkle version).
     // The home page / syllabus / tile path picks no content at all: straight from the
     // course to those three panels (the course's first ready kit is loaded behind it).
+    if (homeroomPath()) return ['welcome', 'grade', 'details', 'home', 'tile', 'generate'];
     if (piecesPath()) return (finder.by === 'subject' ? ['welcome', 'grade', 'course'] : ['welcome', 'grade', 'subject', 'course']).concat(['details', 'home', 'tile', 'syllabus', 'generate']);
     var pick = 'modules';
     var seq = uploadPath() ? ['welcome', 'upload'] : finder.by === 'subject' ? ['welcome', 'grade', 'course', 'mode', pick] : ['welcome', 'grade', 'subject', 'course', 'mode', pick];
@@ -5824,6 +5972,8 @@
     wrap.classList.toggle('solo', !PANE_SCREENS[J.screen]);
     wrap.classList.toggle('wide', J.screen === 'review');
     wrap.classList.toggle('pieces', piecesPath());
+    wrap.classList.toggle('homeroom', homeroomPath());
+    renderHomeroomBits();
     $('preview-note').textContent = piecesPath() ? 'Links work once the page is in Canvas.' : 'Links work after import, not here.';
     document.querySelector('.screen[data-screen="part"] h2.q').textContent = 'Select a semester';
     document.querySelector('.screen[data-screen="gradebook"]').classList.toggle('mixgb', mixNeedsMerge());
@@ -5892,12 +6042,12 @@
     }
     $('t-grades').innerHTML = out.join('');
     $('t-grades').querySelectorAll('.tile').forEach(function (b) {
-      b.addEventListener('click', function () { finder.grade = +this.dataset.g; finder.subject = ''; saveFinder(); go('subject'); });
+      b.addEventListener('click', function () { leaveHomeroom(); finder.grade = +this.dataset.g; finder.subject = ''; saveFinder(); go('subject'); });
     });
     var bySubject = finder.by === 'subject';
     $('by-grade').hidden = bySubject; $('by-subject').hidden = !bySubject;
     document.querySelectorAll('.findby button').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.by === finder.by ? 'true' : 'false'); });
-    if (bySubject) subjectTiles($('t-allsubjects'), '', function (s) { finder.lastGrade = ''; finder.grade = ''; finder.subject = s; saveFinder(); go('course'); });
+    if (bySubject) subjectTiles($('t-allsubjects'), '', function (s) { leaveHomeroom(); finder.lastGrade = ''; finder.grade = ''; finder.subject = s; saveFinder(); go('course'); });
   }
   // The course tile background for a subject: middle-school art for grades 6-8, the
   // upper-school art otherwise; a key only one band has falls through to the other.
@@ -6412,6 +6562,24 @@
     if (pieces) {
       ['dl', 'dl-plain', 'pdf', 'vrpack'].forEach(function (id) { $(id).hidden = true; });
       $('copy').hidden = false; $('copy').textContent = 'Copy home page HTML';
+      $('dl-pieces').textContent = course && course.homeroom ? 'Download the files (.zip)' : 'Download the three files (.zip)';
+      if (course && course.homeroom) {
+        $('copy-syl').hidden = true;
+        var hb = canvasCourseBase(home.courseUrl), fileMode = home.hrAbout === 'file', missing = [];
+        if (!hb) missing.push('The Announcements button' + (fileMode ? ', the About the Teacher button' : '') + (!fileMode && home.hrPhoto ? ' and your photo' : '') + ' need the Canvas course link under Teacher details, so they are left off.');
+        if (!linkUrl(home.hrVcUrl || VC_TUTORIALS_URL)) missing.push('The Virtual Campus Tutorials button is left off until its link is filled in on the Home page step.');
+        if (fileMode && !hrFiles.about) missing.push('No About the Teacher file is selected; select it on the Home page step.');
+        var extra = fileMode ? (hrFiles.about ? ', and your About the Teacher file to upload to Files' : '') : (home.hrPhoto ? ', and your photo to upload to Files' : '');
+        $('j-generate-title').textContent = 'Download the homeroom home page and course tile';
+        $('j-generate-hint').textContent = 'One .zip: the home page as HTML to paste into Canvas, the course tile image to upload' + extra + '.' + (missing.length ? ' ' + missing.join(' ') : '');
+        $('j-summary').innerHTML = [
+          '<span class="chipx"><b>Homeroom</b></span>',
+          '<span class="chipx' + (panelChanged('home') ? '' : ' off') + '">Home page: ' + (panelChanged('home') ? 'customized' : 'suggested look') + '</span>',
+          '<span class="chipx' + (piecesTileChanged() ? '' : ' off') + '">Course tile: ' + (piecesTileChanged() ? 'customized' : 'standard') + '</span>',
+          '<span class="chipx' + (fileMode ? (hrFiles.about ? '' : ' off') : '') + '">About the teacher: ' + (fileMode ? (hrFiles.about ? 'your file' : 'no file selected') : 'About me') + '</span>'
+        ].join('');
+        return;
+      }
       $('j-generate-title').textContent = 'Download the home page, syllabus and course tile';
       $('j-generate-hint').textContent = 'One .zip with three files: the home page and the syllabus as HTML to paste into Canvas, and the course tile image to upload.'
         + (canvasCourseBase(home.courseUrl) ? '' : ' The home page has no Syllabus or Modules buttons because no Canvas course link was given under Teacher details.');
@@ -7051,6 +7219,7 @@
     if (q === 'home') {
       var TT = THEMES[home.theme] || THEMES.classic;
       var pubMods = (kit.modules || []).filter(function (m) { return m.published; });
+      if (course.homeroom && (home.hrPhoto || home.hrAbout === 'file')) return true;
       return home.theme !== themeForSubject(course.subject) || !!(String(home.blurb || '').trim() || home.house)
         || (!!String(home.tagline || '').trim() && home.tagline !== TT.tagline) || home.modStyle !== 'journey' || homeLinks(home).length > 0
         || (home.modules || []).some(function (m, i) { var k = pubMods[i]; return !m.show || !k || m.title !== k.title; });
@@ -7078,6 +7247,7 @@
     if (!kit || !course) return;
     if (q === 'home') {
       home.blurb = ''; home.house = ''; home.tagline = ''; home.modStyle = 'journey'; home.links = [];
+      if (course.homeroom) { home.hrPhoto = ''; home.hrAbout = 'fields'; hrFiles.about = null; $('hr-file').value = ''; }
       applyTheme(themeForSubject(course.subject));
       home.modules = (kit.modules || []).filter(function (m) { return m.published; }).map(function (m) { return { gid: m.gid, title: m.title, show: true }; });
       fillForm(); renderStyle(); renderMods();
@@ -7105,7 +7275,7 @@
     $('t-path').querySelectorAll('.tile').forEach(function (b) {
       b.addEventListener('click', function () {
         var p = this.dataset.path;
-        if (course && course.upload && p !== 'upload') { course = null; kit = null; }
+        if (course && (course.upload && p !== 'upload' || course.homeroom)) { course = null; kit = null; }
         J.path = p; J.want = {}; J.mode = p === 'upload' || p === 'pieces' ? 'configure' : ''; J.scope = p === 'pieces' ? 'all' : J.scope; saveJourney(); go(p === 'upload' ? 'upload' : 'grade');
       });
     });
@@ -7113,6 +7283,7 @@
       b.addEventListener('click', function () { finder.by = this.dataset.by; saveFinder(); renderScreen(); });
     });
     wireUpload();
+    wireHomeroom();
     $('j-tiles').addEventListener('click', function () { setTab('tiles'); });
     $('j-back').addEventListener('click', back);
     $('j-restart').addEventListener('click', function () { startOver('welcome'); });
@@ -7261,6 +7432,10 @@
     // #screen=NAME[:CODE[:KIT-ID]] opens one screen directly (review links, screenshots).
     var sm = /^#screen=([a-z-]+)(?::([^:]+))?(?::(.+))?$/.exec(location.hash || '');
     if (sm) openScreenFromHash(sm[1], sm[2], sm[3]); else renderScreen();
+    if (!sm && J.hrResume) {
+      var resume = J.hrResume; J.hrResume = null;
+      startHomeroom().then(function () { go(resume, true); }, function () { /* stays on Find a course */ });
+    }
   }
   function openScreenFromHash(screen, code, kitId) {
     if (!J.path) J.path = 'customize';
