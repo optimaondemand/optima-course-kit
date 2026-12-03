@@ -3,6 +3,17 @@
  "units": [
   {
    "date": "2026-12-03",
+   "code": "1001310",
+   "course": "English 1",
+   "grade": "9",
+   "subject": "English Language Arts",
+   "kit": "1001310-m7-sparkle",
+   "unit": "The Crucible",
+   "modules": 5,
+   "sparkle": true
+  },
+  {
+   "date": "2026-12-03",
    "code": "1001340",
    "course": "English 2",
    "grade": "10",
@@ -21,6 +32,17 @@
    "kit": "1001370-m4-sparkle",
    "unit": "Fahrenheit 451",
    "modules": 8,
+   "sparkle": true
+  },
+  {
+   "date": "2026-12-03",
+   "code": "1202340",
+   "course": "Precalculus Honors",
+   "grade": "9-12",
+   "subject": "Mathematics",
+   "kit": "1202340-s2-sparkle",
+   "unit": "Semester 2 · Sparkle",
+   "modules": 6,
    "sparkle": true
   },
   {
