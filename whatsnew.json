@@ -36,6 +36,17 @@
   },
   {
    "date": "2026-12-03",
+   "code": "1001040",
+   "course": "M/J Language Arts 2",
+   "grade": "7",
+   "subject": "English Language Arts",
+   "kit": "1001040-m5-sparkle",
+   "unit": "Short Stories",
+   "modules": 1,
+   "sparkle": true
+  },
+  {
+   "date": "2026-12-03",
    "code": "1202340",
    "course": "Precalculus Honors",
    "grade": "9-12",
