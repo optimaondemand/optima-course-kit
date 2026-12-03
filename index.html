@@ -327,7 +327,7 @@
   #step3b.hr-file .hr-fields, #step3b:not(.hr-file) .hr-filebox { display:none; }
   .hr-photo { display:flex; align-items:center; gap:14px; margin-top:6px; }
   .hr-photo img { width:72px; height:72px; border-radius:50%; object-fit:cover; border:3px solid var(--line); }
-  .hr-photo .none { width:72px; height:72px; border-radius:50%; background:var(--soft); border:3px dashed var(--line); }
+  .hr-photo .none { display:block; width:72px; height:72px; border-radius:50%; background:var(--soft); border:3px dashed var(--line); }
   .cgrp { grid-column:1 / -1; display:flex; align-items:center; gap:12px; font-family:var(--f-display); font-size:12px; font-weight:700; letter-spacing:1.4px; text-transform:uppercase; color:var(--mute); margin:12px 0 -2px; }
   .cgrp::after { content:""; flex:1; height:1px; background:var(--line); }
   .up-drop { display:block; border:2px dashed #CBD4E3; border-radius:var(--r-md); padding:32px 20px; text-align:center; cursor:pointer; margin-top:16px; background:var(--soft); transition:border-color .15s, background-color .15s; }
@@ -775,6 +775,7 @@
         <div id="style-panel"><div class="hint">Choose a kit first.</div></div>
         <div class="hr-only">
           <label for="hr-vc">Virtual Campus Tutorials link</label><input type="url" id="hr-vc" placeholder="https://...">
+          <label for="hr-ann">Announcements link</label><input type="url" id="hr-ann" placeholder="https://...">
           <label>About the teacher</label>
           <div class="seg" id="hr-about-seg" role="group" aria-label="About the teacher"><button type="button" data-v="fields" aria-pressed="true">Fill in an About me</button><button type="button" data-v="file" aria-pressed="false">Upload my About the Teacher file</button></div>
           <div class="hr-filebox">
@@ -1447,7 +1448,7 @@
     // uploads one, their About the Teacher file. No syllabus, modules or study hall.
     if (hr) {
       tiles = [
-        { icon: '📣', label: 'Announcements', desc: 'News from your homeroom and the school', url: o.base ? o.base + '/announcements' : '' },
+        { icon: '📣', label: 'Announcements', desc: 'News from your homeroom and the school', url: linkUrl(h.hrAnnUrl) || (o.base ? o.base + '/announcements' : '') },
         { icon: '🎓', label: 'Virtual Campus Tutorials', desc: 'Guides to the virtual campus', url: linkUrl(h.hrVcUrl || VC_TUTORIALS_URL), blank: true }
       ];
       if (h.hrAbout === 'file' && o.aboutFile) tiles.push({ icon: '👋', label: 'About the Teacher', desc: 'Get to know your teacher', url: o.base ? o.base + '/file_contents/course%20files/' + encodeURIComponent(o.aboutFile) : '', blank: true });
@@ -5772,7 +5773,7 @@
     $('hr-find').hidden = !(J.screen === 'grade' && /^(customize|pieces|homeroom)$/.test(J.path));
     $('details-hint').textContent = hr ? 'These go on your homeroom home page and tile. They are remembered on this computer.' : 'These go on your course home page and syllabus. They are remembered on this computer for your next course.';
     $('f-courseUrl-hint').textContent = hr
-      ? 'Copy it from the browser address bar while your homeroom course is open. It makes the Announcements button, your About the Teacher file and your photo work; without it those are left off.'
+      ? 'Copy it from the browser address bar while your homeroom course is open. It makes your About the Teacher file and your photo work, and fills the Announcements link if you leave that blank.'
       : 'Copy it from the browser address bar while the course is open. It makes the Syllabus and Modules buttons on the home page work; without it those two buttons are left off.';
     $('f-blurb-label').textContent = hr ? 'About me, optional' : 'A few lines about you, optional';
     var fileMode = !!on && home.hrAbout === 'file';
@@ -5780,6 +5781,7 @@
     if (!on) return;
     $('hr-about-seg').querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.v === (home.hrAbout || 'fields'))); });
     if (document.activeElement !== $('hr-vc')) $('hr-vc').value = home.hrVcUrl || VC_TUTORIALS_URL;
+    if (document.activeElement !== $('hr-ann')) $('hr-ann').value = home.hrAnnUrl || '';
     if (document.activeElement !== $('hr-email')) $('hr-email').value = home.teacherEmail || '';
     var base = canvasCourseBase(home.courseUrl);
     $('hr-file-note').textContent = hrFiles.about
@@ -5812,6 +5814,7 @@
   function wireHomeroom() {
     $('t-homeroom').addEventListener('click', function () { startHomeroom().catch(function (e) { status('Could not open Homeroom: ' + e.message, 'err'); }); });
     $('hr-vc').addEventListener('input', function () { home.hrVcUrl = this.value; hrRefresh(); });
+    $('hr-ann').addEventListener('input', function () { home.hrAnnUrl = this.value; hrRefresh(); });
     $('hr-email').addEventListener('input', function () { home.teacherEmail = this.value; $('f-teacherEmail').value = this.value; saveProfile(); hrRefresh(); });
     $('hr-about-seg').querySelectorAll('button').forEach(function (b) {
       b.addEventListener('click', function () { home.hrAbout = this.dataset.v; hrRefresh(); });
@@ -6566,7 +6569,8 @@
       if (course && course.homeroom) {
         $('copy-syl').hidden = true;
         var hb = canvasCourseBase(home.courseUrl), fileMode = home.hrAbout === 'file', missing = [];
-        if (!hb) missing.push('The Announcements button' + (fileMode ? ', the About the Teacher button' : '') + (!fileMode && home.hrPhoto ? ' and your photo' : '') + ' need the Canvas course link under Teacher details, so they are left off.');
+        if (!hb && !linkUrl(home.hrAnnUrl)) missing.push('The Announcements button is left off until its link is filled in on the Home page step.');
+        if (!hb && (fileMode || home.hrPhoto)) missing.push((fileMode ? 'The About the Teacher button needs' : 'Your photo needs') + ' the Canvas course link under Teacher details, so it is left off.');
         if (!linkUrl(home.hrVcUrl || VC_TUTORIALS_URL)) missing.push('The Virtual Campus Tutorials button is left off until its link is filled in on the Home page step.');
         if (fileMode && !hrFiles.about) missing.push('No About the Teacher file is selected; select it on the Home page step.');
         var extra = fileMode ? (hrFiles.about ? ', and your About the Teacher file to upload to Files' : '') : (home.hrPhoto ? ', and your photo to upload to Files' : '');
