@@ -2,6 +2,39 @@
  "since": "2026-11-13",
  "units": [
   {
+   "date": "2026-12-04",
+   "code": "1200310",
+   "course": "Algebra 1",
+   "grade": "9",
+   "subject": "Mathematics",
+   "kit": "1200310-s2-sparkle",
+   "unit": "Semester 2 · Sparkle",
+   "modules": 6,
+   "sparkle": true
+  },
+  {
+   "date": "2026-12-04",
+   "code": "1200320",
+   "course": "Algebra 1 Honors",
+   "grade": "9",
+   "subject": "Mathematics",
+   "kit": "1200320-s2-sparkle",
+   "unit": "Semester 2 · Sparkle",
+   "modules": 6,
+   "sparkle": true
+  },
+  {
+   "date": "2026-12-04",
+   "code": "1001040",
+   "course": "M/J Language Arts 2",
+   "grade": "7",
+   "subject": "English Language Arts",
+   "kit": "1001040-m6-sparkle",
+   "unit": "The Scarlet Pimpernel",
+   "modules": 9,
+   "sparkle": true
+  },
+  {
    "date": "2026-12-03",
    "code": "1001310",
    "course": "English 1",
