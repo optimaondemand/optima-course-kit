@@ -47,6 +47,17 @@
   },
   {
    "date": "2026-12-03",
+   "code": "1001010",
+   "course": "M/J Language Arts 1",
+   "grade": "6",
+   "subject": "English Language Arts",
+   "kit": "1001010-m6-sparkle",
+   "unit": "Shakespeare Stories",
+   "modules": 3,
+   "sparkle": true
+  },
+  {
+   "date": "2026-12-03",
    "code": "1001040",
    "course": "M/J Language Arts 2",
    "grade": "7",
