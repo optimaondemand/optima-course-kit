@@ -36,6 +36,17 @@
   },
   {
    "date": "2026-12-03",
+   "code": "1001400",
+   "course": "English IV",
+   "grade": "12",
+   "subject": "English Language Arts",
+   "kit": "1001400-m4-sparkle",
+   "unit": "The Fellowship of the Ring",
+   "modules": 9,
+   "sparkle": true
+  },
+  {
+   "date": "2026-12-03",
    "code": "1001040",
    "course": "M/J Language Arts 2",
    "grade": "7",
