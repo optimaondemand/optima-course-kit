@@ -25,6 +25,17 @@
   },
   {
    "date": "2026-12-04",
+   "code": "1001310",
+   "course": "English 1",
+   "grade": "9",
+   "subject": "English Language Arts",
+   "kit": "1001310-m5-sparkle",
+   "unit": "Short Stories",
+   "modules": 9,
+   "sparkle": true
+  },
+  {
+   "date": "2026-12-04",
    "code": "1001040",
    "course": "M/J Language Arts 2",
    "grade": "7",
