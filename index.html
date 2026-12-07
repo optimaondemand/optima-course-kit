@@ -1206,6 +1206,10 @@
         <div><label for="b-teacherEmail">Email</label><input type="email" id="b-teacherEmail" placeholder="name@optimaed.com"></div>
         <div><label for="b-mode">Section type</label><select id="b-mode"><option>On-Demand</option><option>Live</option></select></div>
       </div>
+      <div class="row">
+        <div><label for="b-meeting">Study Hall or class meeting</label><input type="text" id="b-meeting" placeholder="Study Hall: 1:00 PM ET"></div>
+        <div><label for="b-studyHall">Study Hall link (Teams), optional</label><input type="url" id="b-studyHall" placeholder="https://teams.microsoft.com/..."></div>
+      </div>
     </div>
     <div class="step">
       <h2><span class="n">2</span> Dates for every course</h2>
@@ -8495,7 +8499,7 @@
   var batchRun = false, batchStop = false, batchBusy = false;
   var B = loadBatch();
   function loadBatch() {
-    var d = { teacherName: '', teacherTitle: '', teacherEmail: '', mode: 'On-Demand', dates: { unlock_at: '', due_at: '', lock_at: '' }, rows: [], seq: 0 };
+    var d = { teacherName: '', teacherTitle: '', teacherEmail: '', meeting: '', studyHall: '', mode: 'On-Demand', dates: { unlock_at: '', due_at: '', lock_at: '' }, rows: [], seq: 0 };
     try { var s = JSON.parse(localStorage.getItem(BATCH_STORE) || 'null'); if (s && s.rows) { Object.keys(d).forEach(function (k) { if (s[k] === undefined) s[k] = d[k]; }); return s; } } catch (e) { /* ignore */ }
     var p = loadProfile(); PROFILE_FIELDS.forEach(function (f) { if (p[f] && d[f] !== undefined) d[f] = p[f]; });
     return d;
@@ -8572,6 +8576,7 @@
         ids = ids.filter(function (id) { return have.indexOf(id) >= 0; });
         home.teacherName = B.teacherName; home.teacherTitle = B.teacherTitle; home.teacherEmail = B.teacherEmail;
         home.mode = B.mode; home.section = r.section || '';
+        home.meeting = B.meeting || ''; home.studyHall = (B.studyHall || '').trim();
         home.onlyModules = ids.length < have.length ? ids.slice() : null;
         var natural = have.filter(function (id) { return ids.indexOf(id) >= 0; });
         home.modOrder = natural.join('|') === ids.join('|') ? null : ids.slice();
@@ -8698,7 +8703,7 @@
   }
   function renderBatch() {
     if (!$('batch-view')) return;
-    ['teacherName', 'teacherTitle', 'teacherEmail'].forEach(function (f) { var el = $('b-' + f); if (document.activeElement !== el) el.value = B[f] || ''; });
+    ['teacherName', 'teacherTitle', 'teacherEmail', 'meeting', 'studyHall'].forEach(function (f) { var el = $('b-' + f); if (document.activeElement !== el) el.value = B[f] || ''; });
     $('b-mode').value = B.mode;
     document.querySelectorAll('#b-dates input').forEach(function (inp) { inp.value = B.dates[inp.dataset.gd] || ''; });
     if ($('b-results')) renderBatchFinder();
@@ -8712,7 +8717,7 @@
   function rowById(id) { return B.rows.filter(function (r) { return r.id === id; })[0]; }
   function wireBatch() {
     if (!$('batch-view')) return;
-    ['teacherName', 'teacherTitle', 'teacherEmail'].forEach(function (f) { $('b-' + f).addEventListener('input', function () { B[f] = this.value; saveBatch(); }); });
+    ['teacherName', 'teacherTitle', 'teacherEmail', 'meeting', 'studyHall'].forEach(function (f) { $('b-' + f).addEventListener('input', function () { B[f] = this.value; saveBatch(); }); });
     $('b-mode').addEventListener('change', function () { B.mode = this.value; B.rows.forEach(function (r) { var c = courseByCode(r.code); if (c && r.units) { var keys = batchUnits(c).map(function (u) { return u.key; }); r.units = r.units.filter(function (k) { return keys.indexOf(k) >= 0; }); if (!r.units.length) r.units = defaultUnitKeys(c); } }); saveBatch(); renderBatch(); });
     $('b-dates').addEventListener('change', function (e) { if (e.target.dataset.gd) { B.dates[e.target.dataset.gd] = e.target.value; saveBatch(); } });
     $('b-find').addEventListener('input', renderBatchFinder);
