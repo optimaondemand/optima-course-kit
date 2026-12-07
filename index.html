@@ -2597,9 +2597,15 @@
   function applyCatalog(c) {
     var d = catalogDiff(catalog, c);
     catalog = c;
-    if (course && course.upload) { refreshTiles(); return d; }
+    // Uploaded files and Homeroom are not in the catalog: nothing to re-point.
+    if (course && (course.upload || course.homeroom)) { refreshTiles(); return d; }
     if (course) course = findCourse(course.code);
-    if (kit && course) {
+    // A pick from more than one kit is a virtual kit (CODE-mix) that the catalog never
+    // lists: keep it, and only drop it if one of its source kits has left the course.
+    if (kit && kit.mix && course) {
+      var gone = kit.mix.some(function (s) { return !course.kits.some(function (k) { return k.id === s.id; }); });
+      if (gone) { kit = null; lockDownstream(); }
+    } else if (kit && course) {
       var row = course.kits.filter(function (k) { return k.id === kit.id; })[0];
       if (row) { course.kits[course.kits.indexOf(row)] = kit; kit.status = row.status; if (row.status === 'ready' && (row.version !== kit.version || row.spec_sha !== kit.spec_sha)) kit.newer = row; }
       else { kit = null; lockDownstream(); }
