@@ -401,6 +401,7 @@
   .newmods h3 .sx { width:28px; height:28px; border-radius:50%; background:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0; }
   .screen[data-screen="welcome"] h2.q { font-size:25px; margin-bottom:4px; }
   .screen[data-screen="welcome"] .tiles.four { gap:12px; margin-top:12px; }
+  .screen[data-screen="welcome"] .tile.big.wide { width:100%; margin-top:12px; }
   .screen[data-screen="welcome"] .tile.big { padding:13px 18px 13px; min-height:0; gap:4px; }
   .screen[data-screen="welcome"] .tile.big .ti { width:36px; height:36px; border-radius:11px; margin-bottom:4px; }
   .screen[data-screen="welcome"] .tile.big .ti svg { width:20px; height:20px; }
@@ -664,10 +665,10 @@
         <button type="button" class="tile big" data-path="fetch"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></span><span class="tt">Preview a course in the course catalogue</span><span class="ts">The course as the curriculum team built it, with no changes. Download available.</span></button>
         <button type="button" class="tile big" data-path="pieces"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h14V9.5"/><path d="M10 20v-5h4v5"/></svg></span><span class="tt">Create a home page, syllabus and course tile</span><span class="ts">For a Canvas course that already has its content. One .zip with the three files to paste and upload; no course file.</span></button>
       </div>
+      <button type="button" class="tile big wide" id="j-batch"><span class="ti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="7" rx="1.5"/><rect x="14" y="4" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span><span class="tt">Batch configure several courses</span><span class="ts">Up to 15 courses or sections at once, with shared details and dates. One file per course to import.</span></button>
       <section class="newmods" id="newmods" aria-labelledby="newmods-h" hidden></section>
       <div class="video welcome-video"><h3>Course Optimizer introduction</h3><video controls preload="metadata" playsinline src="videos/course-optimizer-intro.mp4" title="Course Optimizer introduction"></video></div>
       <div class="hint center">Dashboard tiles for several sections at once: <button type="button" class="link" id="j-tiles">Course tiles</button>.</div>
-      <div class="hint center" id="j-batch-row">Several courses or sections at once: <button type="button" class="link" id="j-batch">Batch configure</button>.</div>
       <div class="hint center" id="j-beta"></div>
     </section>
 
@@ -7355,7 +7356,7 @@
     save(); renderPreview();
   }
   function wireJourney() {
-    $('t-path').querySelectorAll('.tile').forEach(function (b) {
+    $('t-path').querySelectorAll('.tile[data-path]').forEach(function (b) {
       b.addEventListener('click', function () {
         var p = this.dataset.path;
         if (course && (course.upload && p !== 'upload' || course.homeroom)) { course = null; kit = null; }
