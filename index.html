@@ -8098,7 +8098,10 @@
       var html = r.html, s = r.stats;
       var res = { ok: true, scope: scope, bytes: html.length, modules: s.modules, items: s.items, lessons: s.lessons, links: s.links, skipped: s.skipped };
       res.shadowRoots = (html.match(/<template shadowrootmode="open">/g) || []).length;
-      res.itemSections = (html.match(/<section class="item">/g) || []).length;
+      // A subheader is an item too, and itemSection() gives it <section class="item subhead">,
+      // so match the first name in the class list rather than the whole attribute. Counting the
+      // literal tag made every module with week subheaders look as if it had lost items.
+      res.itemSections = (html.match(/<section class="item[ "]/g) || []).length;
       res.hasQuestions = html.indexOf('QUESTION 1') >= 0;
       res.noScripts = !/<script\b/i.test(html.replace(/<!--[\s\S]*?-->/g, ''));
       res.noAnswers = !/respcondition|<varequal/i.test(html);
