@@ -329,8 +329,14 @@
   .brow .bg { display:grid; grid-template-columns:1fr 1fr auto; gap:12px; align-items:end; margin-top:10px; }
   @media (max-width: 760px) { .brow .bg { grid-template-columns:1fr; } }
   .brow .bg label { margin:0; font-size:14px; }
-  .brow details.bmods { margin-top:10px; }
-  .brow details.bmods summary { cursor:pointer; font-weight:600; color:var(--navy); }
+  .brow .bmlab { font-size:14px; margin-top:10px; }
+  .brow details.bmods { margin-top:4px; position:relative; }
+  .brow details.bmods summary { list-style:none; cursor:pointer; border:1px solid var(--line); border-radius:8px; padding:10px 40px 10px 14px; background:#fff; color:var(--navy); font-size:15px; position:relative; }
+  .brow details.bmods summary::-webkit-details-marker { display:none; }
+  .brow details.bmods summary::after { content:''; position:absolute; right:16px; top:50%; width:8px; height:8px; border-right:2px solid var(--navy); border-bottom:2px solid var(--navy); transform:translateY(-70%) rotate(45deg); }
+  .brow details.bmods[open] summary::after { transform:translateY(-30%) rotate(-135deg); }
+  .brow details.bmods[open] summary { border-bottom-left-radius:0; border-bottom-right-radius:0; }
+  .brow .bpanel { border:1px solid var(--line); border-top:0; border-radius:0 0 8px 8px; padding:8px 14px; max-height:340px; overflow-y:auto; background:#fff; }
   .brow .bma { margin:8px 0; font-size:14px; }
   .brow .bu { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:3px 0; }
   .brow label.bm { display:flex; gap:8px; align-items:center; margin:0; flex:1 1 260px; font-size:15px; }
@@ -8679,9 +8685,9 @@
       '<label>Course tile<select data-f="tileStyle"' + (r.tileOn ? '' : ' disabled') + '>' + tileOptions(r.tileStyle) + '</select></label>' +
       '<label class="inc"><input type="checkbox" data-f="tileOn"' + (r.tileOn ? ' checked' : '') + '><span>Include the course tile</span></label>' +
       '</div>' +
-      '<details class="bmods"><summary>Modules: ' + nSel + ' of ' + units.length + ' selected</summary>' +
+      '<div class="bmlab">Modules</div><details class="bmods"><summary>' + (!r.units ? 'Loading modules&hellip;' : nSel === units.length ? 'All ' + units.length + ' modules' : nSel + ' of ' + units.length + ' modules selected') + '</summary><div class="bpanel">' +
       '<div class="bma"><button type="button" class="link" data-act="all">Select all</button> &middot; <button type="button" class="link" data-act="none">Clear</button> &middot; ' +
-      '<label class="inc il"><input type="checkbox" data-f="byModule"' + (r.byModule ? ' checked' : '') + '><span>Dates by module</span></label></div>' + mods + '</details>' +
+      '<label class="inc il"><input type="checkbox" data-f="byModule"' + (r.byModule ? ' checked' : '') + '><span>Dates by module</span></label></div>' + mods + '</div></details>' +
       '<div class="bdr"><label class="inc il"><input type="checkbox" data-f="ownDates"' + (r.ownDates ? ' checked' : '') + '><span>Different dates for this course</span></label>' +
       (r.ownDates ? '<span class="bdates">' + dateInputs('rd', r.dates) + '</span>' : '') + '</div>' +
       '</div>';
