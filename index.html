@@ -7463,6 +7463,7 @@
   // first ready one), fill the example,
   // build the patched zip, and write the result into the DOM so a headless
   // browser can read it back and verify the cartridge for real.
+  var NO_GRADED = 'no graded items';
   function selftest(code) {
     REVIEW_FORCE = false; // the classic flow, whatever this computer remembers; the review flow is checked at the end
     var kitId = null;
@@ -7509,12 +7510,20 @@
     J.path = 'customize'; J.mode = 'configure'; J.want = { home: true, syllabus: true, dates: true, publish: true, gradebook: true }; go('details', true);
     home = exampleHome(); home.modules = k.modules.filter(function (m) { return m.published; }).map(function (m) { return { gid: m.gid, title: m.title, show: true }; });
     ensureKitDefaults();
+    // Keep it the way a teacher's own typing would: the journey below leaves the module
+    // list and comes back through selectKit, which reads the kit's home back from storage.
+    // The panels a graded kit exercises save as they go; a pages-only kit touches none of them.
+    save();
 
     // Exercise the dates + gradebook panels the way a teacher would, then verify
     // the assertions below by reading the patched cartridge back after building it.
     var dueItem = null, pointsItem = null, unpubItem = null, quizItem = null, batchItems = [];
     var removedGraded = null, removedPage = null, secondModule = null, modulePublishAll = false;
     var gbBatch = [], gbBatchGroup = '', gbControl = null, gbBatchState = false, gbBatchZip = false;
+    // A kit of lesson pages alone (no quizzes, assignments or discussions) skips the
+    // whole graded block below, so these two keep the defaults given here and the
+    // verdict says 'no graded items' instead of asserting false on what it cannot test.
+    var weekBatchRes = { weekBatch: NO_GRADED }, nameProbe = { mod: null, items: [] };
     var byGidAll = {}; (kit.graded_items || []).forEach(function (it) { byGidAll[it.gid] = it; });
     var metaName = (kit.settings && kit.settings.module_meta) || 'course_settings/module_meta.xml';
     var BATCH_DUE = '2026-10-09T23:59';
@@ -7548,7 +7557,7 @@
       }
       // Names: one module, one graded item of each kind and one page renamed, with
       // characters that need escaping and $-patterns a string replace would expand.
-      var nameProbe = { mod: null, items: [] };
+      nameProbe = { mod: null, items: [] };
       if (cont) {
         home.titles = { m: {}, i: {} };
         nameProbe.mod = { gid: cont.gid, v: 'Unit 1 & "Test" $& <One>' };
@@ -7570,7 +7579,7 @@
       if (firstContentModule) batchItems = applyBatch(firstContentModule.id, { due_at: BATCH_DUE });
       // Week batch: in a module holding two or more weeks, one week's row dates only
       // that week, and a typed draft survives a redraw. In memory; restored after.
-      var weekBatchRes = {};
+      weekBatchRes = {};
       (function () {
         var weeksOf = function (m) { var w = {}; activeGraded().forEach(function (it) { if (it.module === m.id) w[it.week == null ? 'none' : it.week] = 1; }); return Object.keys(w); };
         var wm = (kit.modules || []).filter(function (m) { return weeksOf(m).length > 1; })[0];
@@ -7654,7 +7663,7 @@
         homeBytes: r.html.length, teacher: home.teacherName, moduleLinks: (r.html.match(/\$CANVAS_OBJECT_REFERENCE\$\/modules\//g) || []).length,
         nonAscii: /[^\x00-\x7f]/.test(r.html), filename: kitFilename() };
       var checks = { missingZero: false, datesApplied: false, weightingOn: false, pointsPatched: false, unpublished: false, batchDates: false, quizPoints: false, removed: false, metaItemState: false, syllabus: false, tile: false };
-      var verify = hasSchedule ? JSZip.loadAsync(r.data, { base64: true }) : Promise.resolve(null);
+      var verify = JSZip.loadAsync(r.data, { base64: true });
       return verify.then(function (zip2) {
         var reads = [];
         if (zip2 && dueItem) reads.push(zip2.file(dueItem.xml).async('string').then(function (t) {
@@ -7715,7 +7724,7 @@
             checks.metaItemState = /<workflow_state>unpublished<\/workflow_state>/.test(blk);
           }
         }));
-        if (zip2) reads.push(Promise.all([zip2.file((kit.settings && kit.settings.assignment_groups) || 'course_settings/assignment_groups.xml').async('string'), zip2.file('imsmanifest.xml').async('string'),
+        if (zip2) reads.push(Promise.all([(function () { var ag = zip2.file((kit.settings && kit.settings.assignment_groups) || 'course_settings/assignment_groups.xml'); return ag ? ag.async('string') : Promise.resolve(''); })(), zip2.file('imsmanifest.xml').async('string'),
             zip2.file(CORE_ITEMS[1] + '/assignment_settings.xml'), zip2.file(CORE_ITEMS[2] + '/assignment_settings.xml'), zip2.file(CORE_ITEMS[3] + '/assignment_settings.xml')]).then(function (cr) {
           var gm = /<assignmentGroup identifier="([^"]+)">\s*<title>CORE<\/title>/.exec(cr[0]);
           var ok = !!gm && (cr[0].match(/<title>CORE<\/title>/g) || []).length === 1 && !!cr[2] && !!cr[3] && !cr[4]
@@ -7790,8 +7799,14 @@
         out.previewToggle = previewToggle;
         out.gbBatch = { items: gbBatch.map(function (it) { return it.title; }), state: gbBatchState, zip: gbBatchZip, control: gbControl ? gbControl.title : null };
         if (gbBatch.length) out.ok = out.ok && gbBatchState && gbBatchZip;
+        if (!hasSchedule) {
+          out.gradedItems = 'none';
+          ['datesApplied', 'weightingOn', 'pointsPatched', 'unpublished', 'batchDates', 'quizPoints',
+            'removedOk', 'metaItemState', 'modulePublishAll', 'gbBatch'].forEach(function (f) { out[f] = NO_GRADED; });
+        }
         out.missingZero = checks.missingZero; out.ok = out.ok && checks.missingZero;
         if (nameProbe.mod) { out.names = checks.names; out.namesDetail = checks.namesDetail; out.ok = out.ok && !!checks.names; }
+        else out.names = NO_GRADED;
         out.finder = finderCheck; out.ok = out.ok && finderCheck.ok;
         // Art pack: a kit whose sidecar declares figures must show the second-file notice
         // naming its art pack; a kit without figures must keep the notice hidden.
@@ -7875,8 +7890,8 @@
     var target = null, other = null, tu = null;
     return renderModuleTiles().then(function () {
       var withGraded = function (m) { return (k.graded_items || []).some(function (it) { return it.module === m.id; }); };
-      target = (k.modules || []).filter(withGraded)[0];
-      if (!target) throw new Error('no module with graded items');
+      target = (k.modules || []).filter(withGraded)[0] || (k.modules || [])[0];
+      if (!target) throw new Error('no modules');
       // the unit (one tile) the target module sits in; a unit may hold several week modules
       tu = allUnits().filter(function (u) { return u.kit === k && u.mods.some(function (m) { return m.id === target.id; }); })[0];
       if (!tu) throw new Error('no tile for ' + target.title);
