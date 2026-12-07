@@ -308,6 +308,38 @@
   .screen .step { border:0; border-radius:0; padding:0; margin:0; background:transparent; box-shadow:none; }
   .screen .step.locked { opacity:1; }
   .screen h2.q { margin:0 0 8px; font-size:28px; font-weight:700; letter-spacing:-.4px; line-height:1.2; }
+  /* Batch configure: several courses or sections on one screen. */
+  .batchwrap { display:block; max-width:1040px; }
+  .batchwrap .bhead { display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; }
+  .batchwrap h2 small { font-weight:500; color:var(--muted, #5b6478); font-size:15px; }
+  .bdates { display:flex; gap:12px; flex-wrap:wrap; }
+  label.bd { display:flex; flex-direction:column; font-size:14px; margin:0; }
+  label.bd input { width:auto; }
+  .bresults { display:flex; flex-direction:column; gap:4px; margin:6px 0 14px; }
+  .bresults { max-height:320px; overflow-y:auto; border:1px solid var(--line); border-radius:8px; padding:6px 10px; gap:0; }
+  label.bcb { display:flex; gap:10px; align-items:center; margin:0; padding:5px 0; font-size:15px; cursor:pointer; border-bottom:1px solid #eef1f6; }
+  label.bcb small { font-weight:400; color:#5b6478; }
+  label.bcb.off { opacity:.45; cursor:not-allowed; }
+  .brow { border:1px solid var(--line); border-radius:var(--r-lg, 10px); padding:14px 16px; margin:10px 0; background:#fff; }
+  .brow .bh { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .brow .bt { flex:1 1 220px; font-size:17px; }
+  .brow .bsec { display:flex; align-items:center; gap:6px; margin:0; font-size:14px; }
+  .brow .bsec input { width:130px; }
+  .brow .bbtn { display:flex; gap:6px; }
+  .brow .bg { display:grid; grid-template-columns:1fr 1fr auto; gap:12px; align-items:end; margin-top:10px; }
+  @media (max-width: 760px) { .brow .bg { grid-template-columns:1fr; } }
+  .brow .bg label { margin:0; font-size:14px; }
+  .brow details.bmods { margin-top:10px; }
+  .brow details.bmods summary { cursor:pointer; font-weight:600; color:var(--navy); }
+  .brow .bma { margin:8px 0; font-size:14px; }
+  .brow .bu { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:3px 0; }
+  .brow label.bm { display:flex; gap:8px; align-items:center; margin:0; flex:1 1 260px; font-size:15px; }
+  .brow .bmd { display:flex; gap:8px; }
+  .brow .bmd label.bd { font-size:12px; }
+  .brow .bdr { display:flex; align-items:end; gap:14px; flex-wrap:wrap; margin-top:10px; }
+  .inc.il { display:inline-flex; margin:0; }
+  .bst { font-size:14px; font-weight:600; }
+  .bst.done { color:#1d7a46; } .bst.err { color:#b3261e; } .bst.run { color:var(--navy); } .bst.wait { color:#5b6478; }
   .hint.center { text-align:center; margin-top:18px; }
   .tiles { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:14px; margin-top:16px; }
   .tiles.two { grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); }
@@ -626,6 +658,7 @@
       <section class="newmods" id="newmods" aria-labelledby="newmods-h" hidden></section>
       <div class="video welcome-video"><h3>Course Optimizer introduction</h3><video controls preload="metadata" playsinline src="videos/course-optimizer-intro.mp4" title="Course Optimizer introduction"></video></div>
       <div class="hint center">Dashboard tiles for several sections at once: <button type="button" class="link" id="j-tiles">Course tiles</button>.</div>
+      <div class="hint center" id="j-batch-row">Several courses or sections at once: <button type="button" class="link" id="j-batch">Batch configure</button>.</div>
       <div class="hint center" id="j-beta"></div>
     </section>
 
@@ -1129,6 +1162,44 @@
       <div class="actions" style="margin:0;"><button type="button" class="sm alt" id="tiles-selall">Select all</button></div>
     </div>
     <div class="tilegrid" id="tilegrid"></div>
+  </section>
+</main>
+<main class="wrap batchwrap" id="batch-view" hidden>
+  <section class="col">
+    <div class="step">
+      <div class="bhead"><h2><span class="n">1</span> Your details, for every course</h2><button type="button" class="link" id="b-back">Back to one course</button></div>
+      <div class="row">
+        <div><label for="b-teacherName">Your name, as students see it</label><input type="text" id="b-teacherName" placeholder="Ms. Rivera"></div>
+        <div><label for="b-teacherTitle">Title</label><input type="text" id="b-teacherTitle" placeholder="Course Instructor"></div>
+      </div>
+      <div class="row">
+        <div><label for="b-teacherEmail">Email</label><input type="email" id="b-teacherEmail" placeholder="name@optimaed.com"></div>
+        <div><label for="b-mode">Section type</label><select id="b-mode"><option>On-Demand</option><option>Live</option></select></div>
+      </div>
+    </div>
+    <div class="step">
+      <h2><span class="n">2</span> Dates for every course</h2>
+      <div class="hint">Every graded item gets these dates. Blank keeps the course's own. Items open at 12:00 AM and are due and close at 11:59 PM.</div>
+      <div class="bdates" id="b-dates">
+        <label class="bd">Opens<input type="date" data-gd="unlock_at"></label>
+        <label class="bd">Due<input type="date" data-gd="due_at"></label>
+        <label class="bd">Closes<input type="date" data-gd="lock_at"></label>
+      </div>
+    </div>
+    <div class="step">
+      <h2><span class="n">3</span> Courses <small id="b-count"></small></h2>
+      <label for="b-find">Course name or CPALMS code</label>
+      <input type="text" id="b-find" placeholder="Filter the list: e.g. English or 1001310" autocomplete="off">
+      <div class="hint" id="b-cap"></div>
+      <div class="bresults" id="b-results"></div>
+      <div id="b-rows"></div>
+    </div>
+    <div class="step">
+      <h2><span class="n">4</span> Download</h2>
+      <div class="hint">One .imscc file per row, downloaded as each is built. Import each file into its own Canvas course shell.</div>
+      <div class="actions"><button type="button" id="b-go">Build and download all</button><button type="button" class="alt" id="b-retry" hidden>Retry failed</button><button type="button" class="alt" id="b-stop" hidden>Stop</button><button type="button" class="alt" id="b-clear">Remove all courses</button></div>
+      <div class="status" id="b-status"></div>
+    </div>
   </section>
 </main>
 <button type="button" id="show-preview" hidden>Show home page preview</button>
@@ -2858,7 +2929,7 @@
     }
     kit = k;
     if (previewItemId) { previewItemId = null; previewCopy = null; $('preview-copy').hidden = true; $('preview').className = ''; $('preview-home').hidden = true; $('preview-note').textContent = 'Links work after import, not here.'; }
-    var saved = loadSaved(k.id);
+    var saved = batchRun ? null : loadSaved(k.id);
     home = saved ? applyProfile(saved) : applyProfile(blankHome());
     // A kit built for one section type sets the home page's course mode on first use.
     if (!saved && kitMode(k)) home.mode = MODE_LABEL[kitMode(k)];
@@ -4743,7 +4814,7 @@
 
   // ------------------------------------------------------------ storage
   function save() {
-    if (!kit) return;
+    if (!kit || batchRun) return;
     try {
       var all = JSON.parse(localStorage.getItem(STORE) || '{}');
       all[kit.id] = home; all.__lastCode = course.code;
@@ -5670,6 +5741,7 @@
     document.querySelectorAll('.tab').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.tab === name ? 'true' : 'false'); });
     $('kit-view').hidden = name !== 'kit';
     $('tiles-view').hidden = name !== 'tiles';
+    $('batch-view').hidden = name !== 'batch';
     if (name !== 'kit') $('show-preview').hidden = true;
     else syncPreviewButton();
     try { var u = uiPref(); u.tab = name; localStorage.setItem(UI_STORE, JSON.stringify(u)); } catch (e) { /* ignore */ }
@@ -8205,9 +8277,289 @@
     }).catch(function (e) { out.error = String(e && e.message || e); out.stack = String(e && e.stack || ''); done(); });
   }
 
+
+  // ------------------------------------------------------------ batch configure
+  // Several courses, or several sections of one course, configured on one screen and
+  // built one file at a time with the same engine as the single-course journey. Its
+  // settings live under their own storage key; nothing here writes the saved home of a
+  // single-course journey (save() is off while a batch builds) and the teacher's open
+  // course is put back when the run ends.
+  var BATCH_STORE = 'optima-course-kit-batch-v1';
+  var batchRun = false, batchStop = false, batchBusy = false;
+  var B = loadBatch();
+  function loadBatch() {
+    var d = { teacherName: '', teacherTitle: '', teacherEmail: '', mode: 'On-Demand', dates: { unlock_at: '', due_at: '', lock_at: '' }, rows: [], seq: 0 };
+    try { var s = JSON.parse(localStorage.getItem(BATCH_STORE) || 'null'); if (s && s.rows) { Object.keys(d).forEach(function (k) { if (s[k] === undefined) s[k] = d[k]; }); return s; } } catch (e) { /* ignore */ }
+    var p = loadProfile(); PROFILE_FIELDS.forEach(function (f) { if (p[f] && d[f] !== undefined) d[f] = p[f]; });
+    return d;
+  }
+  function saveBatch() { try { localStorage.setItem(BATCH_STORE, JSON.stringify(B)); } catch (e) { /* ignore */ } }
+  function batchEnabled() {
+    try { if (location.hash === '#batch') localStorage.setItem(BATCH_STORE + '-on', '1'); return localStorage.getItem(BATCH_STORE + '-on') === '1'; } catch (e) { return location.hash === '#batch'; }
+  }
+  function courseByCode(code) { return (catalog && catalog.courses || []).filter(function (c) { return c.code === code; })[0] || null; }
+  // The kits a row can draw from: ready kits of the teacher's section type.
+  function batchKits(c) {
+    var want = B.mode === 'Live' ? 'live' : 'od', modes = {};
+    c.kits.forEach(function (k) { var m = kitMode(k); if (m) modes[m] = true; });
+    var has = !!(modes.live || modes.od), pick = has && !modes[want] ? (modes.live ? 'live' : 'od') : want;
+    return c.kits.filter(function (k) { return k.status === 'ready' && !(has && kitMode(k) && kitMode(k) !== pick); });
+  }
+  function batchUnits(c) { var out = []; moduleSections(batchKits(c)).forEach(function (s) { s.units.forEach(function (u) { out.push(u); }); }); return out; }
+  function loadCourseKits(c) { return Promise.all(c.kits.filter(function (k) { return k.status === 'ready'; }).map(loadKitDetail)); }
+  // Originals that are published; a course with none of those (Sparkle-only builds) gets
+  // its published units, then everything, so a row never starts empty.
+  function defaultUnitKeys(c) {
+    var all = batchUnits(c), pick = all.filter(function (u) { return !u.sparkle && u.published; });
+    if (!pick.length) pick = all.filter(function (u) { return u.published; });
+    if (!pick.length) pick = all;
+    return pick.map(function (u) { return u.key; });
+  }
+  function newRow(c, section) {
+    B.seq = (B.seq || 0) + 1;
+    return { id: 'r' + B.seq, code: c.code, section: section || '', units: null, theme: '', tileOn: true, tileStyle: '', ownDates: false, dates: { unlock_at: '', due_at: '', lock_at: '' }, modDates: {}, state: '' };
+  }
+  function addBatchCourse(c, section) {
+    var r = newRow(c, section); B.rows.push(r); saveBatch(); renderBatch();
+    return loadCourseKits(c).then(function () { if (!r.units) r.units = defaultUnitKeys(c); saveBatch(); renderBatch(); })
+      .catch(function (e) { r.state = 'err'; r.err = 'Could not load this course: ' + e.message; renderBatch(); });
+  }
+  function addSections(r, n) {
+    var c = courseByCode(r.code); if (!c) return;
+    var same = B.rows.filter(function (x) { return x.code === r.code; });
+    if (!r.section) r.section = 'Section 1';
+    var at = B.rows.indexOf(same[same.length - 1]) + 1;
+    for (var i = 0; i < n; i++) {
+      var x = JSON.parse(JSON.stringify(r)); B.seq++; x.id = 'r' + B.seq; x.state = ''; x.err = '';
+      x.section = 'Section ' + (same.length + i + 1);
+      B.rows.splice(at + i, 0, x);
+    }
+    saveBatch(); renderBatch();
+  }
+  function rowDates(r) { return r.ownDates ? r.dates : B.dates; }
+  function batchFileName(r, c, used) {
+    var base = [slug(c.title), slug(r.section), slug(B.teacherName) || 'teacher'].filter(Boolean).join('-'), name = base + '.imscc', n = 2;
+    while (used[name]) name = base + '-' + (n++) + '.imscc';
+    used[name] = true; return name;
+  }
+
+  // Build one row: the same steps the journey takes for a module pick with a home page.
+  function buildBatchRow(r, name) {
+    var c = courseByCode(r.code);
+    if (!c) return Promise.reject(new Error('this course is no longer in the catalog'));
+    return loadCourseKits(c).then(function () {
+      course = c;
+      var all = batchUnits(c), keys = r.units || defaultUnitKeys(c);
+      var sel = all.filter(function (u) { return keys.indexOf(u.key) >= 0; });
+      if (!sel.length) throw new Error('no modules selected');
+      var kits = [];
+      sel.forEach(function (u) { if (kits.indexOf(u.kit) < 0) kits.push(u.kit); });
+      kits.sort(function (a, b) { return (isSparkle(a) - isSparkle(b)) || (kitPartKey(a) - kitPartKey(b)) || (c.kits.indexOf(a) - c.kits.indexOf(b)); });
+      var ids = [];
+      sel.forEach(function (u) { u.mods.forEach(function (m) { if (ids.indexOf(m.id) < 0) ids.push(m.id); }); });
+      var target = kits.length === 1 ? kits[0] : mixKit(kits);
+      batchRun = true;
+      return selectKit(target).then(function () {
+        restoreModuleOrder();
+        var have = (kit.modules || []).map(function (m) { return m.id; });
+        ids = ids.filter(function (id) { return have.indexOf(id) >= 0; });
+        home.teacherName = B.teacherName; home.teacherTitle = B.teacherTitle; home.teacherEmail = B.teacherEmail;
+        home.mode = B.mode; home.section = r.section || '';
+        home.onlyModules = ids.length < have.length ? ids.slice() : null;
+        var natural = have.filter(function (id) { return ids.indexOf(id) >= 0; });
+        home.modOrder = natural.join('|') === ids.join('|') ? null : ids.slice();
+        home.addon = false; home.vrBundle = false;
+        if (r.theme && THEMES[r.theme]) applyTheme(r.theme);
+        home.tileOn = !!r.tileOn; home.tileStyle = r.tileStyle || ''; home.tilePeriod = r.section ? r.section : null;
+        if (kit.mix) reconcileMixGroups();
+        applyModuleOrder(); renumberWeeks();
+        home.dates = {};
+        var d = rowDates(r);
+        if (d.unlock_at || d.due_at || d.lock_at) applyBatch('all', d);
+        sel.forEach(function (u) {
+          var md = r.modDates && r.modDates[u.key];
+          if (md && (md.unlock_at || md.due_at || md.lock_at)) u.mods.forEach(function (m) { applyBatch(m.id, md); });
+        });
+        return patchedKit('blob');
+      }).then(function (res) {
+        saveBlob(res.data, name);
+        delete kitZipCache[kit.id];
+        if (kit.mix) { delete kit._buf; delete mixCache[kit.id]; }
+        return res;
+      });
+    });
+  }
+  function runBatch(onlyFailed) {
+    if (batchBusy) return;
+    if (!B.rows.length) { batchStatus('Add a course first.', 'err'); return; }
+    var snap = { course: course, kit: kit, home: home };
+    batchBusy = true; batchStop = false;
+    var used = {}, list = B.rows.filter(function (r) { return !onlyFailed || r.state !== 'done'; });
+    B.rows.forEach(function (r) { if (r.state === 'done' && onlyFailed) batchFileName(r, courseByCode(r.code) || { title: r.code }, used); });
+    list.forEach(function (r) { r.state = 'wait'; r.err = ''; });
+    renderBatch();
+    var i = 0, ok = 0, bad = 0;
+    function next() {
+      if (batchStop || i >= list.length) return Promise.resolve();
+      var r = list[i++], c = courseByCode(r.code);
+      r.state = 'run'; r.file = batchFileName(r, c || { title: r.code }, used);
+      batchStatus('Building ' + i + ' of ' + list.length + ': ' + (c ? c.title : r.code) + (r.section ? ' (' + r.section + ')' : ''));
+      renderBatchStates();
+      return buildBatchRow(r, r.file).then(function () { r.state = 'done'; ok++; }, function (e) { r.state = 'err'; r.err = String(e && e.message || e); bad++; })
+        .then(function () { batchRun = false; saveBatch(); renderBatchStates(); return new Promise(function (res) { setTimeout(res, 400); }); })
+        .then(next);
+    }
+    next().then(function () {
+      batchRun = false; batchBusy = false;
+      list.forEach(function (r) { if (r.state === 'wait') r.state = ''; });
+      course = snap.course; home = snap.home; kit = null;
+      var back = snap.kit ? selectKit(snap.kit) : Promise.resolve();
+      return back.catch(function () { /* the journey reloads its own course */ });
+    }).then(function () {
+      saveBatch(); renderBatch();
+      batchStatus((batchStop ? 'Stopped. ' : 'Done. ') + ok + ' file' + (ok === 1 ? '' : 's') + ' downloaded' + (bad ? ', ' + bad + ' failed (marked below)' : '') + '.', bad ? 'err' : 'ok');
+    });
+  }
+  function batchStatus(msg, cls) { var el = $('b-status'); if (el) { el.textContent = msg; el.className = 'status ' + (cls || ''); } }
+  var STATE_LABEL = { wait: 'Waiting', run: 'Building', done: 'Downloaded', err: 'Failed' };
+  function renderBatchStates() {
+    B.rows.forEach(function (r) {
+      var el = document.querySelector('.brow[data-id="' + r.id + '"] .bst');
+      if (el) { el.className = 'bst ' + (r.state || ''); el.textContent = r.state ? STATE_LABEL[r.state] + (r.state === 'done' && r.file ? ': ' + r.file : '') + (r.err ? ': ' + r.err : '') : ''; }
+    });
+    $('b-go').disabled = batchBusy; $('b-retry').hidden = batchBusy || !B.rows.some(function (r) { return r.state === 'err'; });
+    $('b-stop').hidden = !batchBusy;
+  }
+
+  function dateInputs(prefix, d) {
+    return [['unlock_at', 'Opens'], ['due_at', 'Due'], ['lock_at', 'Closes']].map(function (f) {
+      return '<label class="bd">' + f[1] + '<input type="date" data-' + prefix + '="' + f[0] + '" value="' + escHtml(d[f[0]] || '') + '"></label>';
+    }).join('');
+  }
+  function themeOptions(sel, subject) {
+    var auto = THEMES[themeForSubject(subject)];
+    return '<option value="">Matches the subject' + (auto ? ' (' + escHtml(auto.label) + ')' : '') + '</option>' +
+      Object.keys(THEMES).filter(function (k) { return !THEMES[k].hidden; }).map(function (k) { return '<option value="' + k + '"' + (sel === k ? ' selected' : '') + '>' + escHtml(THEMES[k].label) + '</option>'; }).join('');
+  }
+  function tileOptions(sel) {
+    return '<option value="">Matches the subject</option>' + TILE_STYLES.map(function (s) {
+      var k = styleKey(s); return '<option value="' + k + '"' + (sel === k ? ' selected' : '') + '>' + escHtml(s.band + ' school, ' + s.subject) + '</option>';
+    }).join('');
+  }
+  function rowHtml(r) {
+    var c = courseByCode(r.code);
+    if (!c) return '<div class="brow" data-id="' + r.id + '"><div class="bh"><b>' + escHtml(r.code) + '</b> is no longer in the catalog. <button type="button" class="link" data-act="rm">Remove</button></div></div>';
+    var units = r.units ? batchUnits(c) : [], nSel = r.units ? r.units.length : 0;
+    var mods = !r.units ? '<div class="hint">Loading modules&hellip;</div>' : units.map(function (u) {
+      var on = r.units.indexOf(u.key) >= 0, md = (r.modDates && r.modDates[u.key]) || {};
+      return '<div class="bu"><label class="bm"><input type="checkbox" data-unit="' + escHtml(u.key) + '"' + (on ? ' checked' : '') + '><span>' + escHtml((u.sparkle ? 'Sparkle: ' : '') + u.title) +
+        (u.weeks ? ' <small>' + u.weeks + ' wk</small>' : '') + '</span></label>' +
+        (on && r.byModule ? '<span class="bmd" data-mod="' + escHtml(u.key) + '">' + dateInputs('md', md) + '</span>' : '') + '</div>';
+    }).join('');
+    return '<div class="brow" data-id="' + r.id + '">' +
+      '<div class="bh"><div class="bt"><b>' + escHtml(c.title) + '</b> <small>' + escHtml(c.code) + '</small></div>' +
+      '<label class="bsec">Section <input type="text" data-f="section" value="' + escHtml(r.section) + '" placeholder="optional"></label>' +
+      '<span class="bst ' + (r.state || '') + '"></span>' +
+      '<span class="bbtn"><button type="button" class="sm alt" data-act="sec"' + (batchFull() ? ' disabled title="The batch holds ' + BATCH_MAX + ' files"' : '') + '>Add sections</button><button type="button" class="sm alt" data-act="rm">Remove</button></span></div>' +
+      '<div class="bg">' +
+      '<label>Home page style<select data-f="theme">' + themeOptions(r.theme, c.subject) + '</select></label>' +
+      '<label>Course tile<select data-f="tileStyle"' + (r.tileOn ? '' : ' disabled') + '>' + tileOptions(r.tileStyle) + '</select></label>' +
+      '<label class="inc"><input type="checkbox" data-f="tileOn"' + (r.tileOn ? ' checked' : '') + '><span>Include the course tile</span></label>' +
+      '</div>' +
+      '<details class="bmods"><summary>Modules: ' + nSel + ' of ' + units.length + ' selected</summary>' +
+      '<div class="bma"><button type="button" class="link" data-act="all">Select all</button> &middot; <button type="button" class="link" data-act="none">Clear</button> &middot; ' +
+      '<label class="inc il"><input type="checkbox" data-f="byModule"' + (r.byModule ? ' checked' : '') + '><span>Dates by module</span></label></div>' + mods + '</details>' +
+      '<div class="bdr"><label class="inc il"><input type="checkbox" data-f="ownDates"' + (r.ownDates ? ' checked' : '') + '><span>Different dates for this course</span></label>' +
+      (r.ownDates ? '<span class="bdates">' + dateInputs('rd', r.dates) + '</span>' : '') + '</div>' +
+      '</div>';
+  }
+  // The course menu: every course with a ready kit, as checkboxes, filtered by the search
+  // box. Ticked = in the batch. A batch holds at most BATCH_MAX files (sections count).
+  var BATCH_MAX = 15;
+  function batchFull() { return B.rows.length >= BATCH_MAX; }
+  function renderBatchFinder() {
+    var el = $('b-results'); if (!catalog) { el.innerHTML = ''; return; }
+    var q = ($('b-find').value || '').trim().toLowerCase();
+    var list = catalog.courses.filter(function (c) { return c.kits.some(function (k) { return k.status === 'ready'; }) && (!q || (c.title + ' ' + c.code).toLowerCase().indexOf(q) >= 0); })
+      .sort(function (a, b) { return (gradeSortKey(a) - gradeSortKey(b)) || a.title.localeCompare(b.title); });
+    var full = batchFull();
+    el.innerHTML = list.length ? list.map(function (c) {
+      var n = B.rows.filter(function (r) { return r.code === c.code; }).length;
+      return '<label class="bcb' + (!n && full ? ' off' : '') + '"><input type="checkbox" data-code="' + escHtml(c.code) + '"' + (n ? ' checked' : '') + (!n && full ? ' disabled' : '') + '><span><b>' + escHtml(c.title) + '</b> <small>' + escHtml(c.code) + (c.grade ? ' · grade ' + escHtml(c.grade) : '') + (n > 1 ? ' · ' + n + ' sections' : '') + '</small></span></label>';
+    }).join('') : '<div class="hint">No course matches.</div>';
+    $('b-cap').textContent = B.rows.length + ' of ' + BATCH_MAX + ' selected' + (full ? ' · batch full' : '');
+  }
+  function renderBatch() {
+    if (!$('batch-view')) return;
+    ['teacherName', 'teacherTitle', 'teacherEmail'].forEach(function (f) { var el = $('b-' + f); if (document.activeElement !== el) el.value = B[f] || ''; });
+    $('b-mode').value = B.mode;
+    document.querySelectorAll('#b-dates input').forEach(function (inp) { inp.value = B.dates[inp.dataset.gd] || ''; });
+    if ($('b-results')) renderBatchFinder();
+    $('b-count').textContent = B.rows.length ? B.rows.length + ' file' + (B.rows.length === 1 ? '' : 's') : '';
+    var open = {};
+    document.querySelectorAll('#b-rows details.bmods[open]').forEach(function (d) { open[d.closest('.brow').dataset.id] = true; });
+    $('b-rows').innerHTML = B.rows.length ? B.rows.map(rowHtml).join('') : '<div class="hint">No courses yet. Search above and select each course to add it.</div>';
+    document.querySelectorAll('#b-rows .brow').forEach(function (el) { if (open[el.dataset.id]) { var d = el.querySelector('details.bmods'); if (d) d.open = true; } });
+    renderBatchStates();
+  }
+  function rowById(id) { return B.rows.filter(function (r) { return r.id === id; })[0]; }
+  function wireBatch() {
+    if (!$('batch-view')) return;
+    ['teacherName', 'teacherTitle', 'teacherEmail'].forEach(function (f) { $('b-' + f).addEventListener('input', function () { B[f] = this.value; saveBatch(); }); });
+    $('b-mode').addEventListener('change', function () { B.mode = this.value; B.rows.forEach(function (r) { var c = courseByCode(r.code); if (c && r.units) { var keys = batchUnits(c).map(function (u) { return u.key; }); r.units = r.units.filter(function (k) { return keys.indexOf(k) >= 0; }); if (!r.units.length) r.units = defaultUnitKeys(c); } }); saveBatch(); renderBatch(); });
+    $('b-dates').addEventListener('change', function (e) { if (e.target.dataset.gd) { B.dates[e.target.dataset.gd] = e.target.value; saveBatch(); } });
+    $('b-find').addEventListener('input', renderBatchFinder);
+    $('b-results').addEventListener('change', function (e) {
+      var cb = e.target; if (!cb.dataset.code) return;
+      var c = courseByCode(cb.dataset.code); if (!c) return;
+      if (cb.checked) { if (batchFull()) { cb.checked = false; return; } addBatchCourse(c).then(renderBatchFinder); }
+      else { B.rows = B.rows.filter(function (r) { return r.code !== c.code; }); saveBatch(); renderBatch(); }
+      renderBatchFinder();
+    });
+    $('b-go').addEventListener('click', function () { runBatch(false); });
+    $('b-retry').addEventListener('click', function () { runBatch(true); });
+    $('b-stop').addEventListener('click', function () { batchStop = true; batchStatus('Stopping after the current file…'); });
+    $('b-clear').addEventListener('click', function () {
+      if (batchBusy) return;
+      var b = this; if (b.dataset.armed) { B.rows = []; saveBatch(); renderBatch(); renderBatchFinder(); batchStatus(''); delete b.dataset.armed; b.textContent = 'Remove all courses'; return; }
+      b.dataset.armed = '1'; b.textContent = 'Select again to remove all ' + B.rows.length;
+      setTimeout(function () { delete b.dataset.armed; b.textContent = 'Remove all courses'; }, 4000);
+    });
+    $('b-back').addEventListener('click', function () { setTab('kit'); });
+    var rows = $('b-rows');
+    rows.addEventListener('change', function (e) {
+      var t = e.target, el = t.closest('.brow'); if (!el) return; var r = rowById(el.dataset.id); if (!r) return;
+      if (t.dataset.unit) {
+        var c = courseByCode(r.code), order = batchUnits(c).map(function (u) { return u.key; });
+        if (t.checked) { if (r.units.indexOf(t.dataset.unit) < 0) r.units.push(t.dataset.unit); } else r.units = r.units.filter(function (k) { return k !== t.dataset.unit; });
+        r.units.sort(function (a, b) { return order.indexOf(a) - order.indexOf(b); });
+      } else if (t.dataset.md) {
+        var key = t.closest('.bmd').dataset.mod; r.modDates = r.modDates || {}; (r.modDates[key] = r.modDates[key] || {})[t.dataset.md] = t.value; saveBatch(); return;
+      } else if (t.dataset.rd) { r.dates[t.dataset.rd] = t.value; saveBatch(); return;
+      } else if (t.dataset.f === 'section') { r.section = t.value; saveBatch(); return;
+      } else if (t.type === 'checkbox') r[t.dataset.f] = t.checked;
+      else r[t.dataset.f] = t.value;
+      saveBatch(); renderBatch();
+    });
+    rows.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-act]'); if (!b) return; var el = b.closest('.brow'), r = el && rowById(el.dataset.id); if (!r) return;
+      var act = b.dataset.act, c = courseByCode(r.code);
+      if (act === 'rm') { B.rows.splice(B.rows.indexOf(r), 1); }
+      else if (act === 'sec') { if (!batchFull()) addSections(r, 1); return; }
+      else if (act === 'all' && c) { var orig = batchUnits(c).filter(function (u) { return !u.sparkle; }); r.units = (orig.length ? orig : batchUnits(c)).map(function (u) { return u.key; }); }
+      else if (act === 'none') r.units = [];
+      saveBatch(); renderBatch();
+    });
+    // Saved rows: load their kits so module lists show after a reload.
+    B.rows.forEach(function (r) { var c = courseByCode(r.code); if (c) loadCourseKits(c).then(function () { if (!r.units) r.units = defaultUnitKeys(c); renderBatch(); }).catch(function () { /* shown on build */ }); });
+    $('j-batch').addEventListener('click', function () { setTab('batch'); });
+    if (location.hash === '#batch') setTab('batch');
+    renderBatch();
+  }
+
   loadNewMods();
   loadCatalog().then(function (c) {
-    catalog = c; wire(); wireCatalogRefresh();
+    catalog = c; wire(); wireCatalogRefresh(); wireBatch();
     var xm = /^#mixtest=(.+)$/.exec(location.hash || '');
     if (xm) mixtest(decodeURIComponent(xm[1]));
     var m = /^#selftest(?:=(.+))?$/.exec(location.hash || '');
