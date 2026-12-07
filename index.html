@@ -6153,11 +6153,11 @@
   // in for); the teacher picks any of them, puts them in order, and says whether the file
   // carries a home page, syllabus and course tile or only adds modules to a course.
   function afterScope() { return J.mode === 'preview' ? 'preview' : nextScreen(piecesPath() ? 'course' : 'modules'); }
-  // Add-on = no home page, syllabus or tile in the file. The teacher's choice on the module
-  // list; a home saved before that choice existed keeps the old rule (a subset is an add-on).
+  // Add-on = no home page, syllabus or tile in the file: only when the teacher ticked
+  // "Modules only" on the module list.
   function moduleAddon() {
     if (!kit) return false;
-    return home.addon == null ? !!(home.onlyModules && home.onlyModules.length) : !!home.addon;
+    return !!home.addon;
   }
   function chooseWholeKit(k) {
     return selectKit(k).then(function () {
@@ -6251,14 +6251,11 @@
   function allUnits() { var out = []; modSections.forEach(function (s) { s.units.forEach(function (u) { out.push(u); }); }); return out; }
   function unitByKey(key) { return allUnits().filter(function (u) { return u.key === key; })[0]; }
   function selectedUnits() { return (J.modSel ? J.modSel.keys : []).map(unitByKey).filter(Boolean); }
-  // A selection that holds every module of a semester (or everything listed) starts with the
-  // home page, syllabus and tile included; a smaller pick starts as an add-on. The teacher's
-  // own tick, once made, wins.
+  // Every pick starts with the home page, syllabus and tile included. The "Modules only"
+  // tick leaves them out (a teacher fetching one module for a course already set up).
   function wantsPieces() {
-    if (!J.modSel) return true;
-    if (J.modSel.pieces != null) return J.modSel.pieces;
-    var keys = J.modSel.keys;
-    return modSections.some(function (s) { return s.kit && s.units.filter(function (u) { return !u.sparkle; }).every(function (u) { return keys.indexOf(u.key) >= 0; }) && s.units.some(function (u) { return !u.sparkle; }); });
+    if (!J.modSel || J.modSel.pieces == null) return true;
+    return J.modSel.pieces;
   }
   function naturalSort(keys) {
     var pos = {}; allUnits().forEach(function (u, i) { pos[u.key] = i; });
@@ -6382,10 +6379,10 @@
     }).join('');
     el.innerHTML = '<h3>Order in Canvas</h3><div class="tot">' + n + ' module' + (n === 1 ? '' : 's') + (weeks ? ' · ' + weeks + ' week' + (weeks === 1 ? '' : 's') : '') + (unknown && weeks ? ' · ' + unknown + ' with no week count' : '') + '</div>' +
       '<ol>' + rows + '</ol>' +
-      '<label class="inc"><input type="checkbox" id="j-pieces"' + (pieces ? ' checked' : '') + '><span>Include a home page, syllabus and course tile' +
-      '<small>Unticked: the file only adds these modules to a course already in Canvas.</small></span></label>' +
+      '<label class="inc"><input type="checkbox" id="j-pieces"' + (pieces ? '' : ' checked') + '><span>Modules only: leave out the home page, syllabus and course tile' +
+      '<small>For a course already set up in Canvas. The file only adds these modules.</small></span></label>' +
       '<label class="inc" id="j-vr-row" hidden><input type="checkbox" id="j-vr"><span>Include VR bundle<small id="j-vr-count"></small></span></label>';
-    $('j-pieces').addEventListener('change', function () { J.modSel.pieces = this.checked; });
+    $('j-pieces').addEventListener('change', function () { J.modSel.pieces = !this.checked; });
     wireVrRow();
     el.querySelectorAll('button[data-mv]').forEach(function (b) {
       b.addEventListener('click', function () { var i = +this.dataset.i; moveUnit(i, i + (+this.dataset.mv)); renderOrder(); });
@@ -7898,7 +7895,9 @@
       return renderModuleTiles();
     }).then(function () {
       res.continueLabel = $('j-modules-go').textContent === 'Continue with 1 module' && !$('j-modules-go').disabled
-        && $('j-order').querySelectorAll('li').length === 1 && !$('j-pieces').checked;
+        && $('j-order').querySelectorAll('li').length === 1 && !$('j-pieces').checked && wantsPieces();
+      $('j-pieces').click();
+      res.modulesOnlyTick = $('j-pieces').checked && !wantsPieces();
       return chooseModules();
     }).then(function () {
       res.afterModules = J.screen === 'q-dates' && J.scope === 'modules' && moduleAddon() && (tu.mods.length === (k.modules || []).length ? !home.onlyModules : (!!home.onlyModules && home.onlyModules.length === tu.mods.length && home.onlyModules[0] === target.id));
