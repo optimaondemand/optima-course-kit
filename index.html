@@ -7490,17 +7490,22 @@
     // newcomer, and keeps the selected course; restoring the old catalog reverses it.
     (function () {
       var before = catalog, n0 = catalog.courses.length;
+      // The newcomer only counts as new if the live store does not already ship that
+      // code, so take the highest 7-digit code the catalog leaves free rather than a
+      // fixed one the store can grow into (it once shipped a real 9999999).
+      var held = {}; before.courses.forEach(function (x) { held[String(x.code)] = true; });
+      var newCode = ''; for (var n = 9999999; n >= 9000000 && !newCode; n--) if (!held[String(n)]) newCode = String(n);
       var grown = JSON.parse(JSON.stringify(before));
-      grown.courses.push({ code: '9999999', title: 'Selftest Course Honors', grade: '9-12', subject: 'Selftest', owner: '', kits: [{ id: '9999999-s1', label: 'Semester 1', status: 'pending' }] });
+      grown.courses.push({ code: newCode, title: 'Selftest Course Honors', grade: '9-12', subject: 'Selftest', owner: '', kits: [{ id: newCode + '-s1', label: 'Semester 1', status: 'pending' }] });
       var d = applyCatalog(grown);
       // the search box still holds the code, so the list shows the selected course only
-      finderCheck.refresh = catalogStamp(grown) !== catalogStamp(before) && d.courses.length === 1 && d.courses[0].code === '9999999'
+      finderCheck.refresh = !!newCode && catalogStamp(grown) !== catalogStamp(before) && d.courses.length === 1 && d.courses[0].code === newCode
         && /Selftest Course Honors/.test(describeDiff(d)) && !!course && course.code === c.code && course === findCourse(c.code)
         && !!$('course-list').querySelector('.crow.sel[data-code="' + c.code + '"]');
       $('code').value = ''; renderFinder();
-      finderCheck.refreshRows = $('course-list').querySelectorAll('.crow').length === n0 + 1 && !!$('course-list').querySelector('.crow[data-code="9999999"]');
+      finderCheck.refreshRows = $('course-list').querySelectorAll('.crow').length === n0 + 1 && !!$('course-list').querySelector('.crow[data-code="' + newCode + '"]');
       applyCatalog(before); $('code').value = c.code; renderFinder();
-      finderCheck.refreshRestore = catalog === before && !$('course-list').querySelector('.crow[data-code="9999999"]') && course === c;
+      finderCheck.refreshRestore = catalog === before && !$('course-list').querySelector('.crow[data-code="' + newCode + '"]') && course === c;
     })();
     finderCheck.ok = finderCheck.chips && finderCheck.allRows && finderCheck.gradeRange && finderCheck.search && finderCheck.gradeFilter && finderCheck.selected
       && finderCheck.refresh && finderCheck.refreshRows && finderCheck.refreshRestore;
