@@ -5178,8 +5178,9 @@
         text = text.replace('</assignmentGroups>', block + '</assignmentGroups>');
       }
     });
-    // A group the teacher combined into another one is gone from the gradebook.
-    Object.keys(home.groupsGone || {}).forEach(function (id) {
+    // A group the teacher combined into another one, or a source group the mix merged
+    // away, is gone from the gradebook.
+    Object.keys(home.groupsGone || {}).concat((kit && kit.groupsDropped) || []).forEach(function (id) {
       if (home.groups.some(function (g) { return g.id === id; })) return;
       text = text.replace(new RegExp('[ \\t]*<assignmentGroup identifier="' + id + '">[\\s\\S]*?<\\/assignmentGroup>[ \\t]*\\r?\\n?'), '');
     });
@@ -6489,10 +6490,10 @@
     });
   }
   // ---- more than one kit in a pick: one virtual kit ---------------------------------
-  // Modules, graded items and gradebook groups of every source kit side by side (an id two
-  // kits share is the same thing and appears once). Nothing is combined: the gradebook
-  // step shows each source's groups and the teacher decides. The first kit supplies the
-  // course settings and the home page.
+  // Modules and graded items of every source kit side by side (an id two kits share is the
+  // same thing and appears once). Gradebook groups are merged here, never by the teacher:
+  // ELA 6-12 uses its two standard groups (60/40); any other course folds groups that share
+  // a name into one. The first kit supplies the course settings and the home page.
   var mixCache = {};
   function mixKit(kits) {
     var id = course.code + '-mix', sig = kits.map(function (k) { return k.id; }).join('+');
@@ -6510,14 +6511,74 @@
       });
       (k.groups || []).forEach(function (g) { if (seenG[g.id]) return; seenG[g.id] = true; v.groups.push({ id: g.id, title: g.title, weight: g.weight, position: v.groups.length + 1, src: k.id, srcWeighted: !!k.weighted }); });
     });
+    mergeMixGroups(v, kits);
     return (mixCache[id] = v);
   }
-  function mixNeedsMerge() { return !!(kit && kit.mix && (kit.groups || []).length > 1); }
+  // ELA grades 6-12: the two groups every Sparkle kit uses (ruled 2026-12-04).
+  var ELA_GROUPS = [
+    { key: 'hw', title: 'Homework and Completion', weight: 60 },
+    { key: 'pa', title: 'Projects and Assessments', weight: 40 }
+  ];
+  function isEla612() {
+    if (!course || !/english language arts/i.test(course.subject || '')) return false;
+    var g = gradeList(String(course.grade || ''));
+    return g.length > 0 && g.every(function (n) { return Number(n) >= 6 && Number(n) <= 12; });
+  }
+  // Quizzes, projects, essays, recitations, studios, reading checks and other finished
+  // pieces count as Projects and Assessments; lessons, quick writes, feeders, journals,
+  // discussions, VR activities, recorded readings and reflections count as Homework.
+  function elaGroupKey(it) {
+    if (it.type === 'quiz') return it.quiz_type === 'assignment' ? 'pa' : 'hw';
+    if (it.type === 'discussion') return 'hw';
+    var t = String(it.title || '');
+    if (/feeder|quick ?write|journal|daily practice|word study|recorded reading|^vr\b|\bvr activity|check-?in|setup|milestone|practice|reflection|imitation|narration|outline|brainstorm|draft/i.test(t)) return 'hw';
+    if (/project|essay|recitation|presentation|production|studio|reading check|honors|showcase|premiere|final|timed|broadcast|pitch|chronicle|podcast|portfolio|research|poem|short story|workshop|exam|test|quiz/i.test(t)) return 'pa';
+    return 'hw';
+  }
+  function mergeMixGroups(v, kits) {
+    if (v.groups.length < 2) return;
+    var keep = [], to = {};
+    if (isEla612()) {
+      ELA_GROUPS.forEach(function (eg) {
+        var hit = v.groups.filter(function (g) { return g.title.trim().toLowerCase() === eg.title.toLowerCase(); })[0];
+        var g = { id: hit ? hit.id : 'g' + md5ish(course.code + ':ela:' + eg.key), title: eg.title, weight: eg.weight, position: keep.length + 1, key: eg.key };
+        keep.push(g);
+      });
+      var byKey = {}; keep.forEach(function (g) { byKey[g.key] = g.id; });
+      v.graded_items.forEach(function (it) {
+        var own = keep.filter(function (g) { return g.id === it.group; })[0];
+        it.group = own ? own.id : byKey[elaGroupKey(it)];
+      });
+      v.weighted = true;
+    } else {
+      var byName = {};
+      v.groups.forEach(function (g) {
+        var k = String(g.title || '').trim().toLowerCase();
+        if (byName[k]) { to[g.id] = byName[k]; return; }
+        byName[k] = g.id; keep.push({ id: g.id, title: g.title, weight: g.weight, position: keep.length + 1 });
+      });
+      v.graded_items.forEach(function (it) { if (to[it.group]) it.group = to[it.group]; });
+      v.weighted = kits.every(function (k) { return !!k.weighted; }) && keep.length > 1;
+    }
+    v.groupsDropped = v.groups.map(function (g) { return g.id; }).filter(function (id) { return !keep.some(function (g) { return g.id === id; }); });
+    v.groups = keep.map(function (g) { return { id: g.id, title: g.title, weight: g.weight, position: g.position }; });
+  }
+  function md5ish(str) {
+    var h1 = 0x811c9dc5, h2 = 0x01000193, out = '';
+    for (var r = 0; r < 4; r++) {
+      for (var i = 0; i < str.length; i++) { h1 ^= str.charCodeAt(i) + r; h1 = Math.imul(h1, h2) >>> 0; }
+      out += ('00000000' + h1.toString(16)).slice(-8);
+    }
+    return out;
+  }
+  function mixNeedsMerge() { return false; }
   function srcLabel(kitId) { var k = course && course.kits.filter(function (x) { return x.id === kitId; })[0]; return k ? k.label : kitId; }
   // A saved gradebook for an earlier mix: add the groups of a newly added source, drop the
   // groups of a source that left, and send any item pointing at a missing group home.
   function reconcileMixGroups() {
     home.groupsGone = home.groupsGone || {};
+    // A new mix starts once from the merged gradebook, weighting included.
+    if (home.gbAuto !== kit.sig) { home.gbAuto = kit.sig; home.weighted = !!kit.weighted; home.groupsGone = {}; }
     var src = {}; kit.groups.forEach(function (g) { src[g.id] = g; });
     Object.keys(home.groupsGone).forEach(function (id) { if (!src[id]) delete home.groupsGone[id]; });
     home.groups = (home.groups || []).filter(function (g) { return src[g.id] || g.added; });
@@ -8439,6 +8500,16 @@
       out.needsMerge = mixNeedsMerge();
       out.gradebookForced = !out.needsMerge || (out.seq.indexOf('gradebook') >= 0 && out.seq.indexOf('q-gradebook') < 0);
       out.groupsBefore = home.groups.map(function (g) { return g.title; });
+      // Gradebooks from several kits are merged with no teacher step.
+      go('gradebook', true);
+      out.noMergeBox = !document.querySelector('.gbmerge, .gb-merge, #gb-reviewed');
+      out.ela = isEla612();
+      var gids = {}; home.groups.forEach(function (g) { gids[g.id] = true; });
+      out.itemsInGroups = kit.graded_items.every(function (it) { return gids[effItem(it).group]; });
+      out.uniqueGroupNames = !gbDuplicateNames().length;
+      out.elaGroupsOk = !out.ela || !kit.mix || (out.groupsBefore.join('|') === 'Homework and Completion|Projects and Assessments' && home.weighted === true
+        && home.groups.map(function (g) { return g.weight; }).join('/') === '60/40');
+      out.groupCounts = home.groups.map(function (g) { return g.title + ': ' + kit.graded_items.filter(function (it) { return effItem(it).group === g.id; }).length; });
       out.weeks = keptModules().map(function (m) { var w = {}; kit.graded_items.forEach(function (it) { if (it.module === m.id && it.week != null) w[it.week] = 1; }); return Object.keys(w).join('/'); }).join(',');
       home.teacherName = home.teacherName || 'Ms. Rivera';
       if (out.needsMerge) {
@@ -8487,7 +8558,7 @@
           out.frontPage = !!zip.file(kit.front_page); out.syllabus = !!zip.file('course_settings/syllabus.html'); out.defaultView = tt[3].indexOf('<default_view>') >= 0;
           out.piecesOk = out.addon ? (!out.frontPage && !out.syllabus && !out.defaultView) : (out.frontPage && out.syllabus && out.defaultView);
           out.homeCards = (currentHtml().match(/\$CANVAS_OBJECT_REFERENCE\$\/modules\//g) || []).length;
-          out.ok = out.orderOk && out.positionsOk && out.orgOrderOk && !dup && !missing.length && out.groupsOk && out.piecesOk && out.piecesFlow && out.gradebookForced && out.arrows && out.sparkleDistinct
+          out.ok = out.noMergeBox && out.itemsInGroups && out.uniqueGroupNames && out.elaGroupsOk && out.orderOk && out.positionsOk && out.orgOrderOk && !dup && !missing.length && out.groupsOk && out.piecesOk && out.piecesFlow && out.gradebookForced && out.arrows && out.sparkleDistinct
             && (!out.needsMerge || (out.nothingAutoCombined && out.skipHidden && out.heldForGradebook && out.itemsMoved && out.reviewed && out.groupsAfter.length === 1));
           done();
         });
