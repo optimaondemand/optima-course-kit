@@ -2,6 +2,105 @@
  "since": "2026-11-13",
  "units": [
   {
+   "date": "2026-12-09",
+   "code": "2106320",
+   "course": "HS Civics: U.S. Government Honors",
+   "grade": "11",
+   "subject": "Social Studies",
+   "kit": "2106320-m1-sparkle",
+   "unit": "Greco-Roman Foundations",
+   "modules": 1,
+   "sparkle": true
+  },
+  {
+   "date": "2026-12-09",
+   "code": "2106320",
+   "course": "HS Civics: U.S. Government Honors",
+   "grade": "11",
+   "subject": "Social Studies",
+   "kit": "2106320-m2-sparkle",
+   "unit": "Enlightenment & Natural Law",
+   "modules": 1,
+   "sparkle": true
+  },
+  {
+   "date": "2026-12-09",
+   "code": "2106320",
+   "course": "HS Civics: U.S. Government Honors",
+   "grade": "11",
+   "subject": "Social Studies",
+   "kit": "2106320-m3-sparkle",
+   "unit": "Founding Documents",
+   "modules": 1,
+   "sparkle": true
+  },
+  {
+   "date": "2026-12-09",
+   "code": "2106320",
+   "course": "HS Civics: U.S. Government Honors",
+   "grade": "11",
+   "subject": "Social Studies",
+   "kit": "2106320-m4-sparkle",
+   "unit": "Constitutional Convention & Federalist Papers",
+   "modules": 1,
+   "sparkle": true
+  },
+  {
+   "date": "2026-12-09",
+   "code": "2106320",
+   "course": "HS Civics: U.S. Government Honors",
+   "grade": "11",
+   "subject": "Social Studies",
+   "kit": "2106320-m5-sparkle",
+   "unit": "Article I: The Legislative Branch",
+   "modules": 1,
+   "sparkle": true
+  },
+  {
+   "date": "2026-12-09",
+   "code": "2106320",
+   "course": "HS Civics: U.S. Government Honors",
+   "grade": "11",
+   "subject": "Social Studies",
+   "kit": "2106320-m6-sparkle",
+   "unit": "Article II & III: Executive & Judicial",
+   "modules": 1,
+   "sparkle": true
+  },
+  {
+   "date": "2026-12-09",
+   "code": "2106320",
+   "course": "HS Civics: U.S. Government Honors",
+   "grade": "11",
+   "subject": "Social Studies",
+   "kit": "2106320-m7-sparkle",
+   "unit": "Bill of Rights & Civil Liberties",
+   "modules": 1,
+   "sparkle": true
+  },
+  {
+   "date": "2026-12-09",
+   "code": "2106320",
+   "course": "HS Civics: U.S. Government Honors",
+   "grade": "11",
+   "subject": "Social Studies",
+   "kit": "2106320-m8-sparkle",
+   "unit": "Civil Rights",
+   "modules": 1,
+   "sparkle": true
+  },
+  {
+   "date": "2026-12-09",
+   "code": "2106320",
+   "course": "HS Civics: U.S. Government Honors",
+   "grade": "11",
+   "subject": "Social Studies",
+   "kit": "2106320-m9-sparkle",
+   "unit": "Civic Duties, Foreign Policy & Comparative Government",
+   "modules": 1,
+   "sparkle": true
+  },
+  {
    "date": "2026-12-07",
    "code": "2000310",
    "course": "Biology 1",
