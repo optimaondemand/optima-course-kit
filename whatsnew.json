@@ -14,6 +14,17 @@
   },
   {
    "date": "2026-12-09",
+   "code": "1001380",
+   "course": "English III Honors",
+   "grade": "11",
+   "subject": "English Language Arts",
+   "kit": "1001380-m3-sparkle",
+   "unit": "Jane Eyre",
+   "modules": 9,
+   "sparkle": true
+  },
+  {
+   "date": "2026-12-09",
    "code": "2106320",
    "course": "HS Civics: U.S. Government Honors",
    "grade": "11",
