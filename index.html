@@ -336,7 +336,7 @@
   .brow details.bmods summary::after { content:''; position:absolute; right:16px; top:50%; width:8px; height:8px; border-right:2px solid var(--navy); border-bottom:2px solid var(--navy); transform:translateY(-70%) rotate(45deg); }
   .brow details.bmods[open] summary::after { transform:translateY(-30%) rotate(-135deg); }
   .brow details.bmods[open] summary { border-bottom-left-radius:0; border-bottom-right-radius:0; }
-  .brow .bpanel { border:1px solid var(--line); border-top:0; border-radius:0 0 8px 8px; padding:8px 14px; max-height:340px; overflow-y:auto; background:#fff; }
+  .brow .bpanel { border:1px solid var(--line); border-top:0; border-radius:0 0 8px 8px; padding:8px 14px; background:#fff; }
   .brow .bma { margin:8px 0; font-size:14px; }
   .brow .bu { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:3px 0; }
   .brow label.bm { display:flex; gap:8px; align-items:center; margin:0; flex:1 1 260px; font-size:15px; }
@@ -8596,14 +8596,8 @@
   }
   function batchUnits(c) { var out = []; moduleSections(batchKits(c)).forEach(function (s) { s.units.forEach(function (u) { out.push(u); }); }); return out; }
   function loadCourseKits(c) { return Promise.all(c.kits.filter(function (k) { return k.status === 'ready'; }).map(loadKitDetail)); }
-  // Originals that are published; a course with none of those (Sparkle-only builds) gets
-  // its published units, then everything, so a row never starts empty.
-  function defaultUnitKeys(c) {
-    var all = batchUnits(c), pick = all.filter(function (u) { return !u.sparkle && u.published; });
-    if (!pick.length) pick = all.filter(function (u) { return u.published; });
-    if (!pick.length) pick = all;
-    return pick.map(function (u) { return u.key; });
-  }
+  // A new row starts with no modules ticked: the teacher picks them (or uses Select all).
+  function defaultUnitKeys(c) { return []; }
   function newRow(c, section) {
     B.seq = (B.seq || 0) + 1;
     return { id: 'r' + B.seq, code: c.code, section: section || '', units: null, theme: '', tileOn: true, tileStyle: '', ownDates: false, dates: { unlock_at: '', due_at: '', lock_at: '' }, modDates: {}, state: '' };
@@ -8786,10 +8780,10 @@
     document.querySelectorAll('#b-dates input').forEach(function (inp) { inp.value = B.dates[inp.dataset.gd] || ''; });
     if ($('b-results')) renderBatchFinder();
     $('b-count').textContent = B.rows.length ? B.rows.length + ' file' + (B.rows.length === 1 ? '' : 's') : '';
-    var open = {};
-    document.querySelectorAll('#b-rows details.bmods[open]').forEach(function (d) { open[d.closest('.brow').dataset.id] = true; });
+    var open = {}, top = {};
+    document.querySelectorAll('#b-rows details.bmods[open]').forEach(function (d) { var id = d.closest('.brow').dataset.id; open[id] = true; var bp = d.querySelector('.bpanel'); if (bp) top[id] = bp.scrollTop; });
     $('b-rows').innerHTML = B.rows.length ? B.rows.map(rowHtml).join('') : '<div class="hint">No courses yet. Search above and select each course to add it.</div>';
-    document.querySelectorAll('#b-rows .brow').forEach(function (el) { if (open[el.dataset.id]) { var d = el.querySelector('details.bmods'); if (d) d.open = true; } });
+    document.querySelectorAll('#b-rows .brow').forEach(function (el) { if (open[el.dataset.id]) { var d = el.querySelector('details.bmods'); if (d) { d.open = true; var bp = d.querySelector('.bpanel'); if (bp && top[el.dataset.id]) bp.scrollTop = top[el.dataset.id]; } } });
     renderBatchStates();
   }
   function rowById(id) { return B.rows.filter(function (r) { return r.id === id; })[0]; }
