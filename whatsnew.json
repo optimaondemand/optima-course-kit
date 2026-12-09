@@ -3,6 +3,17 @@
  "units": [
   {
    "date": "2026-12-09",
+   "code": "1001350",
+   "course": "English 2 Honors",
+   "grade": "10",
+   "subject": "English Language Arts",
+   "kit": "1001350-m4-sparkle",
+   "unit": "The Great Gatsby",
+   "modules": 9,
+   "sparkle": true
+  },
+  {
+   "date": "2026-12-09",
    "code": "2106320",
    "course": "HS Civics: U.S. Government Honors",
    "grade": "11",
