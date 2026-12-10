@@ -337,6 +337,12 @@
   .brow details.bmods[open] summary::after { transform:translateY(-30%) rotate(-135deg); }
   .brow details.bmods[open] summary { border-bottom-left-radius:0; border-bottom-right-radius:0; }
   .brow .bpanel { border:1px solid var(--line); border-top:0; border-radius:0 0 8px 8px; padding:8px 14px; background:#fff; }
+  .brow .bmbox { margin-top:4px; border:1px solid var(--line); border-radius:8px; background:#fff; }
+  .brow .bmhead { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; padding:8px 14px; border-bottom:1px solid var(--line); font-size:14px; }
+  .brow .bmhead .bmn { color:var(--navy); font-size:15px; font-weight:600; margin-right:auto; }
+  .brow .bmlist .bu { align-items:flex-start; }
+  .brow .bmlist label.bm { min-height:30px; }
+  .brow .bmlist { max-height:320px; overflow-y:auto; padding:6px 14px; overflow-anchor:none; }
   .brow .bma { margin:8px 0; font-size:14px; }
   .brow .bu { display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:3px 0; }
   .brow label.bm { display:flex; gap:8px; align-items:center; margin:0; flex:1 1 260px; font-size:15px; }
@@ -8788,16 +8794,40 @@
       var k = styleKey(s); return '<option value="' + k + '"' + (sel === k ? ' selected' : '') + '>' + escHtml(s.band + ' school, ' + s.subject) + '</option>';
     }).join('');
   }
+  function modCount(r, units) {
+    if (r.err && !r.units) return 'Modules could not load';
+    if (!r.units) return 'Loading modules&hellip;';
+    var n = r.units.length; return n === units.length ? 'All ' + n + ' modules selected' : n + ' of ' + units.length + ' modules selected';
+  }
+  function modRowHtml(r, u) {
+    var on = r.units.indexOf(u.key) >= 0, md = (r.modDates && r.modDates[u.key]) || {};
+    return '<div class="bu" data-uk="' + escHtml(u.key) + '"><label class="bm"><input type="checkbox" data-unit="' + escHtml(u.key) + '"' + (on ? ' checked' : '') + '><span>' + escHtml((u.sparkle ? 'Sparkle: ' : '') + u.title) +
+      (u.weeks ? ' <small>' + u.weeks + ' wk</small>' : '') + '</span></label>' +
+      (on && r.byModule ? '<span class="bmd" data-mod="' + escHtml(u.key) + '">' + dateInputs('md', md) + '</span>' : '') + '</div>';
+  }
+  // Patch one row in place after a module change: count, the module rows' checks and
+  // date fields, and the gradebook. Nothing else redraws, so nothing moves or closes.
+  function patchRowModules(r) {
+    var el = document.querySelector('#b-rows .brow[data-id="' + r.id + '"]'), c = courseByCode(r.code); if (!el || !c || !r.units) return renderBatch();
+    var units = batchUnits(c), byKey = {}; units.forEach(function (u) { byKey[u.key] = u; });
+    el.querySelector('.bmn').innerHTML = modCount(r, units);
+    el.querySelectorAll('.bmlist .bu').forEach(function (row) {
+      var u = byKey[row.dataset.uk]; if (!u) return;
+      var on = r.units.indexOf(u.key) >= 0, cb = row.querySelector('input[data-unit]'), md = row.querySelector('.bmd');
+      if (cb.checked !== on) cb.checked = on;
+      var want = on && r.byModule;
+      if (want && !md) row.insertAdjacentHTML('beforeend', '<span class="bmd" data-mod="' + escHtml(u.key) + '">' + dateInputs('md', (r.modDates && r.modDates[u.key]) || {}) + '</span>');
+      else if (!want && md) md.remove();
+    });
+    var gbw = el.querySelector('.bgbw'), gbOpen = !!el.querySelector('details.bgbk[open]');
+    if (gbw) gbw.innerHTML = gbHtml(r);
+    if (gbOpen) { var g = el.querySelector('details.bgbk'); if (g) g.open = true; }
+  }
   function rowHtml(r) {
     var c = courseByCode(r.code);
     if (!c) return '<div class="brow" data-id="' + r.id + '"><div class="bh"><b>' + escHtml(r.code) + '</b> is no longer in the catalog. <button type="button" class="link" data-act="rm">Remove</button></div></div>';
     var units = r.units ? batchUnits(c) : [], nSel = r.units ? r.units.length : 0;
-    var mods = !r.units ? '<div class="hint">Loading modules&hellip;</div>' : units.map(function (u) {
-      var on = r.units.indexOf(u.key) >= 0, md = (r.modDates && r.modDates[u.key]) || {};
-      return '<div class="bu"><label class="bm"><input type="checkbox" data-unit="' + escHtml(u.key) + '"' + (on ? ' checked' : '') + '><span>' + escHtml((u.sparkle ? 'Sparkle: ' : '') + u.title) +
-        (u.weeks ? ' <small>' + u.weeks + ' wk</small>' : '') + '</span></label>' +
-        (on && r.byModule ? '<span class="bmd" data-mod="' + escHtml(u.key) + '">' + dateInputs('md', md) + '</span>' : '') + '</div>';
-    }).join('');
+    var mods = !r.units ? '<div class="hint">' + (r.err ? escHtml(r.err) : 'Loading modules&hellip;') + '</div>' : units.map(function (u) { return modRowHtml(r, u); }).join('');
     return '<div class="brow" data-id="' + r.id + '">' +
       '<div class="bh"><div class="bt"><b>' + escHtml(c.title) + '</b> <small>' + escHtml(c.code) + '</small></div>' +
       '<label class="bsec">Section <input type="text" data-f="section" value="' + escHtml(r.section) + '" placeholder="optional"></label>' +
@@ -8808,12 +8838,13 @@
       '<label>Course tile<select data-f="tileStyle"' + (r.tileOn ? '' : ' disabled') + '>' + tileOptions(r.tileStyle) + '</select></label>' +
       '<label class="inc"><input type="checkbox" data-f="tileOn"' + (r.tileOn ? ' checked' : '') + '><span>Include the course tile</span></label>' +
       '</div>' +
-      '<div class="bmlab">Modules</div><details class="bmods"><summary>' + (!r.units ? 'Loading modules&hellip;' : nSel === units.length ? 'All ' + units.length + ' modules' : nSel + ' of ' + units.length + ' modules selected') + '</summary><div class="bpanel">' +
-      '<div class="bma"><button type="button" class="link" data-act="all">Select all</button> &middot; <button type="button" class="link" data-act="none">Clear</button> &middot; ' +
-      '<label class="inc il"><input type="checkbox" data-f="byModule"' + (r.byModule ? ' checked' : '') + '><span>Dates by module</span></label></div>' + mods + '</div></details>' +
+      '<div class="bmlab">Modules</div><div class="bmbox"><div class="bmhead"><span class="bmn">' + modCount(r, units) + '</span>' +
+      '<button type="button" class="link" data-act="all">Select all</button><button type="button" class="link" data-act="none">Clear</button>' +
+      '<label class="inc il"><input type="checkbox" data-f="byModule"' + (r.byModule ? ' checked' : '') + '><span>Dates by module</span></label></div>' +
+      '<div class="bmlist">' + mods + '</div></div>' +
       '<div class="bdr"><label class="inc il"><input type="checkbox" data-f="ownDates"' + (r.ownDates ? ' checked' : '') + '><span>Different dates for this course</span></label>' +
       (r.ownDates ? '<span class="bdates">' + dateInputs('rd', r.dates) + '</span>' : '') + '</div>' +
-      gbHtml(r) +
+      '<div class="bgbw">' + gbHtml(r) + '</div>' +
       '</div>';
   }
   // The course menu: every course with a ready kit, as checkboxes, filtered by the search
@@ -8839,11 +8870,12 @@
     document.querySelectorAll('#b-dates input').forEach(function (inp) { inp.value = B.dates[inp.dataset.gd] || ''; });
     if ($('b-results')) renderBatchFinder();
     $('b-count').textContent = B.rows.length ? B.rows.length + ' file' + (B.rows.length === 1 ? '' : 's') : '';
-    var open = {}, top = {}, gbo = {};
+    var top = {}, gbo = {}, sy = window.scrollY;
     document.querySelectorAll('#b-rows details.bgbk[open]').forEach(function (d) { gbo[d.closest('.brow').dataset.id] = true; });
-    document.querySelectorAll('#b-rows details.bmods:not(.bgbk)[open]').forEach(function (d) { var id = d.closest('.brow').dataset.id; open[id] = true; var bp = d.querySelector('.bpanel'); if (bp) top[id] = bp.scrollTop; });
+    document.querySelectorAll('#b-rows .bmlist').forEach(function (l) { top[l.closest('.brow').dataset.id] = l.scrollTop; });
     $('b-rows').innerHTML = B.rows.length ? B.rows.map(rowHtml).join('') : '<div class="hint">No courses yet. Search above and select each course to add it.</div>';
-    document.querySelectorAll('#b-rows .brow').forEach(function (el) { if (gbo[el.dataset.id]) { var g = el.querySelector('details.bgbk'); if (g) g.open = true; } if (open[el.dataset.id]) { var d = el.querySelector('details.bmods:not(.bgbk)'); if (d) { d.open = true; var bp = d.querySelector('.bpanel'); if (bp && top[el.dataset.id]) bp.scrollTop = top[el.dataset.id]; } } });
+    document.querySelectorAll('#b-rows .brow').forEach(function (el) { if (gbo[el.dataset.id]) { var g = el.querySelector('details.bgbk'); if (g) g.open = true; } var l = el.querySelector('.bmlist'); if (l && top[el.dataset.id]) l.scrollTop = top[el.dataset.id]; });
+    if (window.scrollY !== sy) window.scrollTo(0, sy);
     renderBatchStates();
   }
   function rowById(id) { return B.rows.filter(function (r) { return r.id === id; })[0]; }
@@ -8884,6 +8916,8 @@
         var c = courseByCode(r.code), order = batchUnits(c).map(function (u) { return u.key; });
         if (t.checked) { if (r.units.indexOf(t.dataset.unit) < 0) r.units.push(t.dataset.unit); } else r.units = r.units.filter(function (k) { return k !== t.dataset.unit; });
         r.units.sort(function (a, b) { return order.indexOf(a) - order.indexOf(b); });
+        saveBatch(); patchRowModules(r); return;
+      } else if (t.dataset.f === 'byModule') { r.byModule = t.checked; saveBatch(); patchRowModules(r); return;
       } else if (t.dataset.md) {
         var key = t.closest('.bmd').dataset.mod; r.modDates = r.modDates || {}; (r.modDates[key] = r.modDates[key] || {})[t.dataset.md] = t.value; saveBatch(); return;
       } else if (t.dataset.rd) { r.dates[t.dataset.rd] = t.value; saveBatch(); return;
@@ -8899,12 +8933,13 @@
       else if (act === 'sec') { if (!batchFull()) addSections(r, 1); return; }
       else if (act === 'all' && c) { var orig = batchUnits(c).filter(function (u) { return !u.sparkle; }); r.units = (orig.length ? orig : batchUnits(c)).map(function (u) { return u.key; }); }
       else if (act === 'none') r.units = [];
+      if ((act === 'all' && c) || act === 'none') { saveBatch(); patchRowModules(r); return; }
       else if (act === 'gbreset') r.gb = null;
       else if (act === 'gbcopy') B.rows.forEach(function (x) { if (x.code === r.code && x !== r) x.gb = r.gb ? JSON.parse(JSON.stringify(r.gb)) : null; });
       saveBatch(); renderBatch();
     });
     // Saved rows: load their kits so module lists show after a reload.
-    B.rows.forEach(function (r) { var c = courseByCode(r.code); if (c) loadCourseKits(c).then(function () { if (!r.units) r.units = defaultUnitKeys(c); renderBatch(); }).catch(function () { /* shown on build */ }); });
+    B.rows.forEach(function (r) { var c = courseByCode(r.code); if (c) loadCourseKits(c).then(function () { if (!r.units) r.units = defaultUnitKeys(c); renderBatch(); }).catch(function (e) { if (!r.units) { r.err = 'Could not load this course: ' + e.message; renderBatch(); } }); });
     $('j-batch').addEventListener('click', function () { setTab('batch'); });
     if (location.hash === '#batch') setTab('batch');
     renderBatch();
