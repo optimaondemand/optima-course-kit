@@ -2,6 +2,28 @@
  "since": "2026-11-13",
  "units": [
   {
+   "date": "2026-12-10",
+   "code": "1001380",
+   "course": "English III Honors",
+   "grade": "11",
+   "subject": "English Language Arts",
+   "kit": "1001380-m4-sparkle",
+   "unit": "Fahrenheit 451",
+   "modules": 8,
+   "sparkle": true
+  },
+  {
+   "date": "2026-12-10",
+   "code": "5013090",
+   "course": "Music Intermediate 1",
+   "grade": "3",
+   "subject": "Music",
+   "kit": "5013090-s2-sparkle",
+   "unit": "Semester 2 Sparkle (Weeks 19-37)",
+   "modules": 19,
+   "sparkle": true
+  },
+  {
    "date": "2026-12-09",
    "code": "1001350",
    "course": "English 2 Honors",
