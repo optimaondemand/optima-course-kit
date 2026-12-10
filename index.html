@@ -6284,12 +6284,16 @@
   // Comprehensive Science 1, 2 and 3). Their weeks show blue and stay ordinary units: picked
   // one by one, counted by Select all. `blue` is the look; `sparkle` stays the stand-in kit.
   var SPARKLE_COURSES = /^(?:(?:2002040|2002070|2002100)-|2109010-s2$)/;
+  // A Sparkle semester kit that lists each module as its own blue tile, in a group apart from the
+  // originals (U.S. History 2100310 Spring), instead of one tile or tiles beside each original.
+  var SPARKLE_SPLIT = /^2100310-s2-sparkle$/;
+  function splitSparkle(k) { return SPARKLE_SPLIT.test(k.id); }
   function sparkleLook(k, m) { return SPARKLE_COURSES.test(k.id) && WEEK_RX.test((m && m.title) || ''); }
   function unitNum(s) { var m = /^\s*(?:Module|Unit)\s+(\d+[A-Z]?)\b/i.exec(s || ''); return m ? m[1].toUpperCase() : ''; }
   function kitModules0(k) { return k.modules0 || k.modules || []; }
   function unitsOfKit(k) {
     var mods = kitModules0(k), out = [];
-    if (isSparkle(k)) {
+    if (isSparkle(k) && !splitSparkle(k)) {
       var n = (/(\d+[A-Z]?)/.exec(k.replaces || '') || (k.replaces ? null : /-m(\d+)/.exec(k.id)) || [])[1] || '';
       out.push({ kit: k, key: k.id + '|all', title: k.unit || k.label, num: String(n).toUpperCase(), mods: mods.slice(), sparkle: true, blue: true, replaces: k.replaces || (n ? 'Module ' + n : '') });
     } else {
@@ -6298,7 +6302,7 @@
         if (num && wk && last && last.grouped && last.num === num) { last.mods.push(m); return; }
         var title = m.title;
         if (num && wk) title = m.title.replace(/\s*[·–—:,-]?\s*Week\s+\d+.*$/i, '').trim() || m.title;
-        out.push({ kit: k, key: k.id + '|' + m.id, title: title, num: num, mods: [m], grouped: !!(num && wk), sparkle: false, blue: sparkleLook(k, m) });
+        out.push({ kit: k, key: k.id + '|' + m.id, title: title, num: num, mods: [m], grouped: !!(num && wk), sparkle: false, blue: sparkleLook(k, m) || splitSparkle(k) });
       });
     }
     out.forEach(function (u) {
@@ -6316,10 +6320,10 @@
   function kitPartKey(k) { var m = /-(s[12]|q[1-4]|t[1-3]|full)(?:-|$)/.exec(k.id); return m ? PART_ORDER[m[1]] : 99; }
   // Sections in calendar order; each Sparkle unit sits right after the original it replaces.
   function moduleSections(kits) {
-    var originals = kits.filter(function (k) { return !isSparkle(k); }).map(function (k, i) { return { k: k, i: i }; })
-      .sort(function (a, b) { return (kitPartKey(a.k) - kitPartKey(b.k)) || (a.i - b.i); }).map(function (x) { return x.k; });
+    var originals = kits.filter(function (k) { return !isSparkle(k) || splitSparkle(k); }).map(function (k, i) { return { k: k, i: i }; })
+      .sort(function (a, b) { return (kitPartKey(a.k) - kitPartKey(b.k)) || (+splitSparkle(b.k) - +splitSparkle(a.k)) || (a.i - b.i); }).map(function (x) { return x.k; });
     var secs = originals.map(function (k) { return { kit: k, label: k.label, units: unitsOfKit(k) }; }), loose = [];
-    kits.filter(isSparkle).forEach(function (k) {
+    kits.filter(function (k) { return isSparkle(k) && !splitSparkle(k); }).forEach(function (k) {
       var u = unitsOfKit(k)[0], placed = false;
       // A unit with no number (Founding Era) is matched by the title of the module it replaces.
       var rt = (u.replaces || '').toLowerCase();
