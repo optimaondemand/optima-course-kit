@@ -342,6 +342,14 @@
   .brow label.bm { display:flex; gap:8px; align-items:center; margin:0; flex:1 1 260px; font-size:15px; }
   .brow .bmd { display:flex; gap:8px; }
   .brow .bmd label.bd { font-size:12px; }
+  .brow details.bgbk { margin-top:4px; }
+  .brow .bgbt { width:100%; border-collapse:collapse; margin:6px 0; font-size:15px; }
+  .brow .bgbt th { text-align:left; font-weight:600; font-size:14px; padding:4px 6px; }
+  .brow .bgbt td { padding:3px 6px; }
+  .brow .bgbt input[type=text] { width:100%; }
+  .brow .bgbt input[type=number] { width:90px; }
+  .brow .bgbs { font-size:14px; margin:4px 0 6px; }
+  .brow .bgbs.err { color:#b3261e; font-weight:600; }
   .brow .bdr { display:flex; align-items:end; gap:14px; flex-wrap:wrap; margin-top:10px; }
   .inc.il { display:inline-flex; margin:0; }
   .bst { font-size:14px; font-weight:600; }
@@ -8620,6 +8628,55 @@
     saveBatch(); renderBatch();
   }
   function rowDates(r) { return r.ownDates ? r.dates : B.dates; }
+  // Gradebook per row: the groups of the kits its selected modules come from, keyed by
+  // title so a setting holds across mixes. r.gb stays null until the teacher changes one.
+  function gbKey(t) { return String(t || '').trim().toLowerCase(); }
+  function rowGroups(r) {
+    var c = courseByCode(r.code); if (!c || !r.units) return null;
+    var kits = [];
+    batchUnits(c).forEach(function (u) { if (r.units.indexOf(u.key) >= 0 && kits.indexOf(u.kit) < 0) kits.push(u.kit); });
+    if (!kits.length) kits = batchKits(c);
+    var seen = {}, out = [], weighted = false;
+    kits.forEach(function (k) {
+      if (k.weighted) weighted = true;
+      (k.groups || []).forEach(function (g) { var key = gbKey(g.title); if (!key || seen[key]) return; seen[key] = true; out.push({ key: key, title: g.title, weight: Number(g.weight) || 0 }); });
+    });
+    return { groups: out, weighted: weighted };
+  }
+  function rowGb(r, d) {
+    var gb = r.gb || {};
+    return { weighted: gb.weighted == null ? d.weighted : !!gb.weighted, groups: d.groups.map(function (g) {
+      var w = gb.w && gb.w[g.key], t = gb.t && gb.t[g.key];
+      return { key: g.key, title: t ? t : g.title, weight: w != null ? w : g.weight };
+    }) };
+  }
+  function applyRowGb(r) {
+    var gb = r.gb; if (!gb || !home.groups) return;
+    if (gb.weighted != null) home.weighted = !!gb.weighted;
+    home.groups.forEach(function (g) {
+      var k = gbKey(g.title);
+      if (gb.w && gb.w[k] != null) g.weight = gb.w[k];
+      if (gb.t && gb.t[k]) g.title = gb.t[k];
+    });
+  }
+  function gbHtml(r) {
+    var d = rowGroups(r); if (!d) return '';
+    if (!d.groups.length) return '<div class="bmlab">Gradebook</div><div class="hint">No gradebook groups in the selected modules.</div>';
+    var e = rowGb(r, d), sum = e.groups.reduce(function (s, g) { return s + (Number(g.weight) || 0); }, 0);
+    var bad = e.weighted && Math.round(sum * 100) !== 10000;
+    var summ = (r.gb ? 'Edited' : 'As built') + ' · ' + (e.weighted ? e.groups.map(function (g) { return g.title + ' ' + g.weight + '%'; }).join(' · ') : 'Not weighted (total points)') + (bad ? ' · total ' + sum + '%' : '');
+    var same = B.rows.filter(function (x) { return x.code === r.code; }).length;
+    return '<div class="bmlab">Gradebook</div><details class="bmods bgbk"><summary>' + escHtml(summ) + '</summary><div class="bpanel">' +
+      '<div class="bma"><label class="inc il"><input type="checkbox" data-gbk="_" data-gbf="x"' + (e.weighted ? ' checked' : '') + '><span>Weight by group</span></label></div>' +
+      '<table class="bgbt"><thead><tr><th>Group</th><th>Weight %</th></tr></thead><tbody>' + e.groups.map(function (g) {
+        return '<tr><td><input type="text" data-gbk="' + escHtml(g.key) + '" data-gbf="t" value="' + escHtml(g.title) + '"></td>' +
+          '<td><input type="number" min="0" max="100" step="1" data-gbk="' + escHtml(g.key) + '" data-gbf="w" value="' + escHtml(g.weight) + '"' + (e.weighted ? '' : ' disabled') + '></td></tr>';
+      }).join('') + '</tbody></table>' +
+      (e.weighted ? '<div class="bgbs' + (bad ? ' err' : '') + '">Total ' + sum + '%' + (bad ? ' (should be 100%)' : '') + '</div>' : '') +
+      '<div class="bma">' + (r.gb ? '<button type="button" class="link" data-act="gbreset">Restore the built gradebook</button>' : '') +
+      (same > 1 ? (r.gb ? ' &middot; ' : '') + '<button type="button" class="link" data-act="gbcopy">Use for every section of this course</button>' : '') + '</div>' +
+      '</div></details>';
+  }
   function batchFileName(r, c, used) {
     var base = [slug(c.title), slug(r.section), slug(B.teacherName) || 'teacher'].filter(Boolean).join('-'), name = base + '.imscc', n = 2;
     while (used[name]) name = base + '-' + (n++) + '.imscc';
@@ -8656,6 +8713,7 @@
         if (r.theme && THEMES[r.theme]) applyTheme(r.theme);
         home.tileOn = !!r.tileOn; home.tileStyle = r.tileStyle || ''; home.tilePeriod = r.section ? r.section : null;
         if (kit.mix) reconcileMixGroups();
+        if (r.gb) { applyRowGb(r); syncSyllabusGrading(); }
         applyModuleOrder(); renumberWeeks();
         home.dates = {};
         var d = rowDates(r);
@@ -8755,6 +8813,7 @@
       '<label class="inc il"><input type="checkbox" data-f="byModule"' + (r.byModule ? ' checked' : '') + '><span>Dates by module</span></label></div>' + mods + '</div></details>' +
       '<div class="bdr"><label class="inc il"><input type="checkbox" data-f="ownDates"' + (r.ownDates ? ' checked' : '') + '><span>Different dates for this course</span></label>' +
       (r.ownDates ? '<span class="bdates">' + dateInputs('rd', r.dates) + '</span>' : '') + '</div>' +
+      gbHtml(r) +
       '</div>';
   }
   // The course menu: every course with a ready kit, as checkboxes, filtered by the search
@@ -8780,10 +8839,11 @@
     document.querySelectorAll('#b-dates input').forEach(function (inp) { inp.value = B.dates[inp.dataset.gd] || ''; });
     if ($('b-results')) renderBatchFinder();
     $('b-count').textContent = B.rows.length ? B.rows.length + ' file' + (B.rows.length === 1 ? '' : 's') : '';
-    var open = {}, top = {};
-    document.querySelectorAll('#b-rows details.bmods[open]').forEach(function (d) { var id = d.closest('.brow').dataset.id; open[id] = true; var bp = d.querySelector('.bpanel'); if (bp) top[id] = bp.scrollTop; });
+    var open = {}, top = {}, gbo = {};
+    document.querySelectorAll('#b-rows details.bgbk[open]').forEach(function (d) { gbo[d.closest('.brow').dataset.id] = true; });
+    document.querySelectorAll('#b-rows details.bmods:not(.bgbk)[open]').forEach(function (d) { var id = d.closest('.brow').dataset.id; open[id] = true; var bp = d.querySelector('.bpanel'); if (bp) top[id] = bp.scrollTop; });
     $('b-rows').innerHTML = B.rows.length ? B.rows.map(rowHtml).join('') : '<div class="hint">No courses yet. Search above and select each course to add it.</div>';
-    document.querySelectorAll('#b-rows .brow').forEach(function (el) { if (open[el.dataset.id]) { var d = el.querySelector('details.bmods'); if (d) { d.open = true; var bp = d.querySelector('.bpanel'); if (bp && top[el.dataset.id]) bp.scrollTop = top[el.dataset.id]; } } });
+    document.querySelectorAll('#b-rows .brow').forEach(function (el) { if (gbo[el.dataset.id]) { var g = el.querySelector('details.bgbk'); if (g) g.open = true; } if (open[el.dataset.id]) { var d = el.querySelector('details.bmods:not(.bgbk)'); if (d) { d.open = true; var bp = d.querySelector('.bpanel'); if (bp && top[el.dataset.id]) bp.scrollTop = top[el.dataset.id]; } } });
     renderBatchStates();
   }
   function rowById(id) { return B.rows.filter(function (r) { return r.id === id; })[0]; }
@@ -8813,6 +8873,13 @@
     var rows = $('b-rows');
     rows.addEventListener('change', function (e) {
       var t = e.target, el = t.closest('.brow'); if (!el) return; var r = rowById(el.dataset.id); if (!r) return;
+      if (t.dataset.gbk) {
+        r.gb = r.gb || {}; var gf = t.dataset.gbf;
+        if (gf === 'x') r.gb.weighted = t.checked;
+        else if (gf === 'w') (r.gb.w = r.gb.w || {})[t.dataset.gbk] = Math.max(0, parseFloat(t.value) || 0);
+        else (r.gb.t = r.gb.t || {})[t.dataset.gbk] = t.value.trim();
+        saveBatch(); setTimeout(renderBatch, 0); return;
+      }
       if (t.dataset.unit) {
         var c = courseByCode(r.code), order = batchUnits(c).map(function (u) { return u.key; });
         if (t.checked) { if (r.units.indexOf(t.dataset.unit) < 0) r.units.push(t.dataset.unit); } else r.units = r.units.filter(function (k) { return k !== t.dataset.unit; });
@@ -8832,6 +8899,8 @@
       else if (act === 'sec') { if (!batchFull()) addSections(r, 1); return; }
       else if (act === 'all' && c) { var orig = batchUnits(c).filter(function (u) { return !u.sparkle; }); r.units = (orig.length ? orig : batchUnits(c)).map(function (u) { return u.key; }); }
       else if (act === 'none') r.units = [];
+      else if (act === 'gbreset') r.gb = null;
+      else if (act === 'gbcopy') B.rows.forEach(function (x) { if (x.code === r.code && x !== r) x.gb = r.gb ? JSON.parse(JSON.stringify(r.gb)) : null; });
       saveBatch(); renderBatch();
     });
     // Saved rows: load their kits so module lists show after a reload.
