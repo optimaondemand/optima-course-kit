@@ -1089,6 +1089,7 @@
       <h2 class="q">Contents and publishing</h2>
       <div class="skiptop"><button type="button" class="sm alt skip" data-q="publish">Skip this step</button> Restores the defaults for this part.</div>
       <div class="slot" id="slot-publish"></div>
+      <div id="j-vrcards-pub" class="vrcards" hidden></div>
       <div class="actions"><button type="button" class="next">Continue</button><button type="button" class="alt skip" data-q="publish">Skip this step</button></div>
     </section>
 
@@ -3179,8 +3180,8 @@
   }
   // Preview step: a small picture of every card in the kept modules, by lesson and activity.
   // A card opens its PDF in a new tab.
-  function renderVrCards() {
-    var box = $('j-vrcards');
+  function renderVrCards(boxId) {
+    var box = $(boxId || 'j-vrcards');
     if (!kit) { box.hidden = true; return Promise.resolve(null); }
     var key = vrPackKey();
     return vrPackFind().then(function (found) {
@@ -3267,6 +3268,10 @@
           return renderVrCards().then(function () {
             res.previewCards = $('j-vrcards').querySelectorAll('.vg a img').length;
             res.ok = res.ok && !$('j-vrcards').hidden && res.previewCards === res.cards;
+            return renderVrCards('j-vrcards-pub');
+          }).then(function () {
+            res.publishCards = $('j-vrcards-pub').querySelectorAll('.vg a img').length;
+            res.ok = res.ok && !$('j-vrcards-pub').hidden && res.publishCards === res.cards;
             if (kit.mix || kit.upload || (home.onlyModules && home.onlyModules.length)) return res;
             return vrUnitsFind(unitsOfKit(kit)).then(function (up) { res.upfront = up.cards; res.ok = res.ok && up.cards === res.cards; return res; });
           });
@@ -6101,6 +6106,7 @@
     if (J.screen === 'part') renderKits();
     if (J.screen === 'modules') renderModuleTiles();
     if (J.screen === 'preview') { renderContentsPreview(); renderVrCards(); }
+    if (J.screen === 'publish') renderVrCards('j-vrcards-pub');
     if (J.screen === 'generate') renderGenerate();
     if (J.screen === 'upload') renderUpload();
     if (J.screen === 'review') renderReview();
