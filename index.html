@@ -1184,7 +1184,7 @@
   </section>
 
   <section class="preview">
-    <div class="previewbar"><div id="preview-title">Home page preview</div><div style="display:flex;gap:12px;align-items:center;"><span id="preview-note">Links work after import, not here.</span><button type="button" class="sm" id="preview-copy" hidden>Copy HTML</button><button type="button" class="sm" id="preview-home" hidden>Back to home page</button><button type="button" class="sm" id="hide-preview">Hide preview</button></div></div>
+    <div class="previewbar"><div id="preview-title">Home page preview</div><div style="display:flex;gap:12px;align-items:center;"><span id="preview-note">Links work after import, not here.</span><button type="button" class="sm" id="preview-open" hidden title="Open this preview in its own window">Open in new window</button><button type="button" class="sm" id="preview-copy" hidden>Copy HTML</button><button type="button" class="sm" id="preview-home" hidden>Back to home page</button><button type="button" class="sm" id="hide-preview">Hide preview</button></div></div>
     <div id="preview" aria-label="Home page preview"></div>
   </section>
 </main>
@@ -2548,7 +2548,7 @@
   // auto: opened by arriving at the syllabus step, so a hidden preview stays hidden
   function previewSyllabus(auto) {
     if (!kit) return;
-    previewItemId = '__syllabus__'; previewCopy = null; $('preview-copy').hidden = false;
+    previewItemId = '__syllabus__'; previewCopy = null; $('preview-copy').hidden = false; $('preview-open').hidden = false;
     if (!auto) setPreviewShown(true);
     $('preview-home').hidden = false;
     var pv = $('preview'); pv.className = 'item'; pv.innerHTML = '';
@@ -3007,7 +3007,7 @@
         .catch(function (e) { status('Could not load this kit: ' + e.message, 'err'); throw e; });
     }
     kit = k;
-    if (previewItemId) { previewItemId = null; previewCopy = null; $('preview-copy').hidden = true; $('preview').className = ''; $('preview-home').hidden = true; $('preview-note').textContent = 'Links work after import, not here.'; }
+    if (previewItemId) { previewItemId = null; previewCopy = null; $('preview-copy').hidden = true; $('preview-open').hidden = true; $('preview').className = ''; $('preview-home').hidden = true; $('preview-note').textContent = 'Links work after import, not here.'; }
     var saved = batchRun ? null : loadSaved(k.id);
     home = saved ? applyProfile(saved) : applyProfile(blankHome());
     // A kit built for one section type sets the home page's course mode on first use.
@@ -4491,7 +4491,7 @@
   }
   function previewItem(item, auto) {
     if (!item) return Promise.resolve('');
-    previewItemId = item.id; previewCopy = null; $('preview-copy').hidden = true;
+    previewItemId = item.id; previewCopy = null; $('preview-copy').hidden = true; $('preview-open').hidden = true;
     if (!auto) setPreviewShown(true);
     $('preview-home').hidden = !!ITEM_PANE[J.screen];
     $('preview-note').textContent = 'Loading ' + item.title + '…';
@@ -4564,7 +4564,7 @@
   function previewEntry(hit, auto) {
     if (!hit) return Promise.resolve('');
     var ci = hit.entry, m = hit.module, id = 'entry:' + m.id + ':' + ci.id;
-    previewItemId = id; previewCopy = null; $('preview-copy').hidden = true;
+    previewItemId = id; previewCopy = null; $('preview-copy').hidden = true; $('preview-open').hidden = true;
     if (!auto) setPreviewShown(true);
     $('preview-home').hidden = !!ITEM_PANE[J.screen];
     $('preview-note').textContent = 'Loading ' + ci.title + '\u2026';
@@ -4612,7 +4612,7 @@
       '<div class="note">' + escHtml(r.note) + '. Links resolve after import.</div>' + neutralize(r.html) + '</div></body></html>';
   }
   function showPreviewDoc(doc, title, copy) {
-    previewCopy = copy || null; $('preview-copy').hidden = !previewCopy;
+    previewCopy = copy || null; $('preview-copy').hidden = !previewCopy; $('preview-open').hidden = false;
     $('preview-title').textContent = 'Preview';
     var pv = $('preview'); pv.className = 'item'; pv.innerHTML = '';
     var fr = document.createElement('iframe'); fr.className = 'itemframe'; fr.setAttribute('sandbox', 'allow-scripts allow-popups'); fr.setAttribute('title', title);
@@ -4620,7 +4620,7 @@
     $('preview-note').textContent = 'Previewing: ' + title;
   }
   function leaveItemPreview() {
-    previewItemId = null; previewCopy = null; $('preview-copy').hidden = true;
+    previewItemId = null; previewCopy = null; $('preview-copy').hidden = true; $('preview-open').hidden = true;
     $('preview').className = ''; $('preview-home').hidden = true; $('preview-title').textContent = 'Home page preview';
     $('preview-note').textContent = piecesPath() ? 'Links work once the page is in Canvas.' : 'Links work after import, not here.';
     renderPreview();
@@ -7543,6 +7543,14 @@
     $('j-sylwarn-open').addEventListener('click', function () {
       go('syllabus');
       var c = $('card-grading'); if (c) { c.open = true; c.scrollIntoView({ block: 'start' }); }
+    });
+    // Opens the previewed item (or syllabus) on its own in a new browser window.
+    $('preview-open').addEventListener('click', function () {
+      var fr = $('preview').querySelector('iframe.itemframe'); if (!fr || !fr.srcdoc) return;
+      var url = URL.createObjectURL(new Blob([fr.srcdoc], { type: 'text/html' }));
+      var w = window.open(url, '_blank');
+      if (!w) $('preview-note').textContent = 'The browser blocked the new window. Allow pop-ups for this page and try again.';
+      setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
     });
     $('preview-copy').addEventListener('click', function () {
       var html = String((previewItemId === '__syllabus__' ? syllabusHtml() : previewCopy) || '').trim();
