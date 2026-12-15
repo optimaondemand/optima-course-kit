@@ -6294,7 +6294,9 @@
   // originals (U.S. History 2100310 Spring), instead of one tile or tiles beside each original.
   var SPARKLE_SPLIT = /^2100310-s2-sparkle$/;
   function splitSparkle(k) { return SPARKLE_SPLIT.test(k.id); }
-  function sparkleLook(k, m) { return SPARKLE_COURSES.test(k.id) && WEEK_RX.test((m && m.title) || ''); }
+  // Biology 1: only the numbered modules carry Sparkle readings; the Midterm and Final Exam weeks stay white.
+  var SPARKLE_NUMBERED_ONLY = /^2000310-/;
+  function sparkleLook(k, m) { var t = (m && m.title) || ''; return SPARKLE_COURSES.test(k.id) && WEEK_RX.test(t) && (!SPARKLE_NUMBERED_ONLY.test(k.id) || !!unitNum(t)); }
   function unitNum(s) { var m = /^\s*(?:Module|Unit)\s+(\d+[A-Z]?)\b/i.exec(s || ''); return m ? m[1].toUpperCase() : ''; }
   function kitModules0(k) { return k.modules0 || k.modules || []; }
   function unitsOfKit(k) {
