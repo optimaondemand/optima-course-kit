@@ -8653,7 +8653,13 @@
     }
     saveBatch(); renderBatch();
   }
-  function rowDates(r) { return r.ownDates ? r.dates : B.dates; }
+  // A course's own dates replace the shared ones field by field: a blank field keeps the
+  // shared date, so filling in only Due never drops the shared Opens and Closes.
+  function rowDates(r) {
+    var out = {};
+    DATE_FIELDS.forEach(function (f) { out[f] = (r.ownDates && r.dates && r.dates[f]) || B.dates[f] || ''; });
+    return out;
+  }
   // Gradebook per row: the groups of the kits its selected modules come from, keyed by
   // title so a setting holds across mixes. r.gb stays null until the teacher changes one.
   function gbKey(t) { return String(t || '').trim().toLowerCase(); }
@@ -8745,7 +8751,7 @@
         var d = rowDates(r);
         if (d.unlock_at || d.due_at || d.lock_at) applyBatch('all', d);
         sel.forEach(function (u) {
-          var md = r.modDates && r.modDates[u.key];
+          var md = r.byModule && r.modDates && r.modDates[u.key];
           if (md && (md.unlock_at || md.due_at || md.lock_at)) u.mods.forEach(function (m) { applyBatch(m.id, md); });
         });
         return patchedKit('blob');
@@ -8863,7 +8869,7 @@
       '<label class="inc il"><input type="checkbox" data-f="byModule"' + (r.byModule ? ' checked' : '') + '><span>Dates by module</span></label></div>' +
       '<div class="bmlist">' + mods + '</div></div>' +
       '<div class="bdr"><label class="inc il"><input type="checkbox" data-f="ownDates"' + (r.ownDates ? ' checked' : '') + '><span>Different dates for this course</span></label>' +
-      (r.ownDates ? '<span class="bdates">' + dateInputs('rd', r.dates) + '</span>' : '') + '</div>' +
+      (r.ownDates ? '<span class="bdates">' + dateInputs('rd', r.dates) + '</span><div class="hint">Blank uses the date set for every course.</div>' : '') + '</div>' +
       '<div class="bgbw">' + gbHtml(r) + '</div>' +
       '</div>';
   }
@@ -8887,7 +8893,7 @@
     if (!$('batch-view')) return;
     ['teacherName', 'teacherTitle', 'teacherEmail', 'meeting', 'studyHall'].forEach(function (f) { var el = $('b-' + f); if (document.activeElement !== el) el.value = B[f] || ''; });
     $('b-mode').value = B.mode;
-    document.querySelectorAll('#b-dates input').forEach(function (inp) { inp.value = B.dates[inp.dataset.gd] || ''; });
+    document.querySelectorAll('#b-dates input').forEach(function (inp) { if (document.activeElement !== inp) inp.value = B.dates[inp.dataset.gd] || ''; });
     if ($('b-results')) renderBatchFinder();
     $('b-count').textContent = B.rows.length ? B.rows.length + ' file' + (B.rows.length === 1 ? '' : 's') : '';
     var top = {}, gbo = {}, sy = window.scrollY;
