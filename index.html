@@ -8612,7 +8612,7 @@
   var B = loadBatch();
   function loadBatch() {
     var d = { teacherName: '', teacherTitle: '', teacherEmail: '', meeting: '', studyHall: '', mode: 'On-Demand', dates: { unlock_at: '', due_at: '', lock_at: '' }, rows: [], seq: 0 };
-    try { var s = JSON.parse(localStorage.getItem(BATCH_STORE) || 'null'); if (s && s.rows) { Object.keys(d).forEach(function (k) { if (s[k] === undefined) s[k] = d[k]; }); return s; } } catch (e) { /* ignore */ }
+    try { var s = JSON.parse(localStorage.getItem(BATCH_STORE) || 'null'); if (s && s.rows) { Object.keys(d).forEach(function (k) { if (s[k] === undefined) s[k] = d[k]; }); s.rows.forEach(function (r) { if (r.byModule === undefined) r.byModule = true; }); return s; } } catch (e) { /* ignore */ }
     var p = loadProfile(); PROFILE_FIELDS.forEach(function (f) { if (p[f] && d[f] !== undefined) d[f] = p[f]; });
     return d;
   }
@@ -8634,7 +8634,7 @@
   function defaultUnitKeys(c) { return []; }
   function newRow(c, section) {
     B.seq = (B.seq || 0) + 1;
-    return { id: 'r' + B.seq, code: c.code, section: section || '', units: null, theme: '', tileOn: true, tileStyle: '', ownDates: false, dates: { unlock_at: '', due_at: '', lock_at: '' }, modDates: {}, state: '' };
+    return { id: 'r' + B.seq, code: c.code, section: section || '', units: null, theme: '', tileOn: true, tileStyle: '', ownDates: false, dates: { unlock_at: '', due_at: '', lock_at: '' }, byModule: true, modDates: {}, state: '' };
   }
   function addBatchCourse(c, section) {
     var r = newRow(c, section); B.rows.push(r); saveBatch(); renderBatch();
