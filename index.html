@@ -313,9 +313,12 @@
   .batchwrap .bhead { display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; }
   .batchwrap h2 small { font-weight:500; color:var(--muted, #5b6478); font-size:15px; }
   .bdates { display:flex; gap:12px; flex-wrap:wrap; }
-  .bparts { display:flex; gap:14px; flex-wrap:wrap; align-items:center; margin:16px 0 0; padding-top:14px; border-top:1px solid #D0D9E8; }
-  .bparts .bplabel { font-size:14px; font-weight:600; }
-  .bparts label.inc { margin:0; }
+  .bmake { display:flex; gap:10px 22px; flex-wrap:wrap; }
+  .bmake label.inc { margin:0; font-size:16px; }
+  .brow .btile { display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; margin:10px 0 4px; }
+  .brow .btile label { display:flex; flex-direction:column; font-size:13px; margin:0; }
+  .brow .btile input { width:150px; }
+  .brow .bsubl { font-size:13px; font-weight:600; margin-top:10px; }
   label.bd { display:flex; flex-direction:column; font-size:14px; margin:0; }
   label.bd input { width:auto; }
   .bresults { display:flex; flex-direction:column; gap:4px; margin:6px 0 14px; }
@@ -1221,6 +1224,15 @@
 </main>
 <main class="wrap batchwrap" id="batch-view" hidden>
   <section class="col">
+    <div class="step" id="b-makestep">
+      <div class="bhead"><h2><span class="n">1</span> What to make</h2></div>
+      <div class="bmake" id="b-make">
+        <label class="inc"><input type="checkbox" data-make="curriculum"><span>Curriculum (course files to import)</span></label>
+        <label class="inc"><input type="checkbox" data-make="tile"><span>Course tiles</span></label>
+        <label class="inc"><input type="checkbox" data-make="syllabus"><span>Syllabi</span></label>
+        <label class="inc"><input type="checkbox" data-make="home"><span>Home pages</span></label>
+      </div>
+    </div>
     <div class="step">
       <div class="bhead"><h2><span class="n">1</span> Your details, for every course</h2><button type="button" class="link" id="b-back">Back to one course</button></div>
       <div class="row">
@@ -1236,7 +1248,16 @@
         <div><label for="b-studyHall">Study Hall link (Teams), optional</label><input type="url" id="b-studyHall" placeholder="https://teams.microsoft.com/..."></div>
       </div>
     </div>
-    <div class="step">
+    <div class="step" id="b-tiles">
+      <h2><span class="n">2</span> Course tiles, for every course</h2>
+      <div class="bdates">
+        <label class="bd">Tile art<select id="b-tileStyle"><option value="-">Choose to set all</option></select></label>
+        <label class="bd">Label<select id="b-tileMode"><option value="-">Choose to set all</option><option value="Live">Teacher-Led</option><option value="On-Demand">Self-Guided</option><option value="None">No label</option></select></label>
+        <label class="bd">Days<input type="text" id="b-tileDays" placeholder="Mon &amp; Wed"></label>
+        <label class="bd">Time<input type="text" id="b-tileTime" placeholder="10:00&ndash;10:50 AM ET"></label>
+      </div>
+    </div>
+    <div class="step" id="b-datestep">
       <h2><span class="n">2</span> Dates for every course</h2>
       <div class="hint">Every graded item gets these dates. Blank keeps the course's own. Items open at 12:00 AM and are due and close at 11:59 PM.</div>
       <div class="bdates" id="b-dates">
@@ -1253,26 +1274,10 @@
       <div class="bresults" id="b-results"></div>
       <div id="b-rows"></div>
     </div>
-    <div class="step" id="b-tiles">
-      <h2><span class="n">4</span> Course tiles</h2>
-      <div class="bdates">
-        <label class="bd">Tile on every course<select id="b-tileOn"><option value="">As set on each row</option><option value="1">Include</option><option value="0">Leave out</option></select></label>
-        <label class="bd">Tile art<select id="b-tileStyle"><option value="-">As set on each row</option></select></label>
-        <label class="bd">Days<input type="text" id="b-tileDays" placeholder="Mon &amp; Wed"></label>
-        <label class="bd">Time<input type="text" id="b-tileTime" placeholder="10:00&ndash;10:50 AM ET"></label>
-      </div>
-    </div>
     <div class="step">
       <h2><span class="n">5</span> Download</h2>
-      <div class="hint">One .imscc file per row, downloaded as each is built. Import each file into its own Canvas course shell.</div>
+      <div class="hint" id="b-gohint"></div>
       <div class="actions"><button type="button" id="b-go">Build and download all</button><button type="button" class="alt" id="b-retry" hidden>Retry failed</button><button type="button" class="alt" id="b-stop" hidden>Stop</button><button type="button" class="alt" id="b-clear">Remove all courses</button></div>
-      <div class="bparts" id="b-parts">
-        <span class="bplabel">Files only, for courses already in Canvas:</span>
-        <label class="inc"><input type="checkbox" data-part="tile"><span>Course tile</span></label>
-        <label class="inc"><input type="checkbox" data-part="syllabus"><span>Syllabus</span></label>
-        <label class="inc"><input type="checkbox" data-part="home"><span>Home page</span></label>
-        <button type="button" class="alt" id="b-partsgo">Download selected files</button>
-      </div>
       <div class="status" id="b-status"></div>
     </div>
   </section>
@@ -5619,11 +5624,12 @@
     var auto = tileStyleForSubject(course ? course.subject : '', course ? gradeSortKey(course) : '');
     // Homeroom: the generic homeroom art, the teacher's name, no period, schedule or mode pill.
     if (course && course.homeroom) return { style: styleFor(home.tileStyle) ? home.tileStyle : styleKey(auto), title: 'Homeroom', teacher: home.teacherName || '', mode: 'None', period: '', days: '', time: '' };
+    var tm = /^(Live|On-Demand|None)$/.test(home.tileMode || '') ? home.tileMode : (live ? 'Live' : 'On-Demand');
     return {
       style: styleFor(home.tileStyle) ? home.tileStyle : styleKey(auto),
       title: course ? course.title : '', teacher: home.teacherName || '',
-      mode: live ? 'Live' : 'On-Demand',
-      period: live ? String(home.tilePeriod != null ? home.tilePeriod : (home.section || '')) : '',
+      mode: tm,
+      period: tm === 'Live' ? String(home.tilePeriod != null ? home.tilePeriod : (home.section || '')) : '',
       days: home.tileDays || '', time: home.tileTime || ''
     };
   }
@@ -8632,8 +8638,8 @@
   var batchRun = false, batchStop = false, batchBusy = false;
   var B = loadBatch();
   function loadBatch() {
-    var d = { teacherName: '', teacherTitle: '', teacherEmail: '', meeting: '', studyHall: '', mode: 'On-Demand', tileDays: '', tileTime: '', parts: { tile: true, syllabus: true, home: true }, dates: { unlock_at: '', due_at: '', lock_at: '' }, rows: [], seq: 0 };
-    try { var s = JSON.parse(localStorage.getItem(BATCH_STORE) || 'null'); if (s && s.rows) { Object.keys(d).forEach(function (k) { if (s[k] === undefined) s[k] = d[k]; }); s.rows.forEach(function (r) { if (r.byModule === undefined) r.byModule = true; }); return s; } } catch (e) { /* ignore */ }
+    var d = { teacherName: '', teacherTitle: '', teacherEmail: '', meeting: '', studyHall: '', mode: 'On-Demand', tileDays: '', tileTime: '', make: { curriculum: true, tile: true, syllabus: true, home: true }, dates: { unlock_at: '', due_at: '', lock_at: '' }, rows: [], seq: 0 };
+    try { var s = JSON.parse(localStorage.getItem(BATCH_STORE) || 'null'); if (s && s.rows) { Object.keys(d).forEach(function (k) { if (s[k] === undefined) s[k] = d[k]; }); s.rows.forEach(function (r) { if (r.byModule === undefined) r.byModule = true; if (r.tileDays === undefined) { r.tileDays = s.tileDays || ''; r.tileTime = s.tileTime || ''; r.tileMode = ''; r.tilePeriod = ''; } }); return s; } } catch (e) { /* ignore */ }
     var p = loadProfile(); PROFILE_FIELDS.forEach(function (f) { if (p[f] && d[f] !== undefined) d[f] = p[f]; });
     return d;
   }
@@ -8655,7 +8661,7 @@
   function defaultUnitKeys(c) { return []; }
   function newRow(c, section) {
     B.seq = (B.seq || 0) + 1;
-    return { id: 'r' + B.seq, code: c.code, section: section || '', units: null, theme: '', tileOn: true, tileStyle: '', ownDates: false, dates: { unlock_at: '', due_at: '', lock_at: '' }, byModule: true, modDates: {}, state: '' };
+    return { id: 'r' + B.seq, code: c.code, section: section || '', units: null, theme: '', tileOn: true, tileStyle: '', tileMode: '', tilePeriod: '', tileDays: B.tileDays || '', tileTime: B.tileTime || '', ownDates: false, dates: { unlock_at: '', due_at: '', lock_at: '' }, byModule: true, modDates: {}, state: '' };
   }
   function addBatchCourse(c, section) {
     var r = newRow(c, section); B.rows.push(r); saveBatch(); renderBatch();
@@ -8669,7 +8675,7 @@
     var at = B.rows.indexOf(same[same.length - 1]) + 1;
     for (var i = 0; i < n; i++) {
       var x = JSON.parse(JSON.stringify(r)); B.seq++; x.id = 'r' + B.seq; x.state = ''; x.err = '';
-      x.section = 'Section ' + (same.length + i + 1);
+      x.section = 'Section ' + (same.length + i + 1); x.tilePeriod = '';
       B.rows.splice(at + i, 0, x);
     }
     saveBatch(); renderBatch();
@@ -8752,6 +8758,7 @@
     return loadCourseKits(c).then(function () {
       course = c;
       var all = batchUnits(c), keys = r.units || defaultUnitKeys(c);
+      if (!makes('curriculum')) { var orig = all.filter(function (u) { return !u.sparkle; }); keys = (orig.length ? orig : all).map(function (u) { return u.key; }); }
       var sel = all.filter(function (u) { return keys.indexOf(u.key) >= 0; });
       if (!sel.length) throw new Error('no modules selected');
       var kits = [];
@@ -8773,8 +8780,9 @@
         home.modOrder = natural.join('|') === ids.join('|') ? null : ids.slice();
         home.addon = false; home.vrBundle = false;
         if (r.theme && THEMES[r.theme]) applyTheme(r.theme);
-        home.tileOn = !!r.tileOn; home.tileStyle = r.tileStyle || ''; home.tilePeriod = r.section ? r.section : null;
-        home.tileDays = B.tileDays || ''; home.tileTime = B.tileTime || '';
+        home.tileOn = makes('tile'); home.tileStyle = r.tileStyle || ''; home.tileMode = r.tileMode || '';
+        home.tilePeriod = r.tilePeriod || r.section || null; home.tileDays = r.tileDays || ''; home.tileTime = r.tileTime || '';
+        home.syllabusOn = makes('syllabus');
         if (kit.mix) reconcileMixGroups();
         if (r.gb) { applyRowGb(r); syncSyllabusGrading(); }
         applyModuleOrder(); renumberWeeks();
@@ -8824,9 +8832,9 @@
   // folder per row. Made from the same state the row's course file would carry.
   function runBatchParts() {
     if (batchBusy) return;
-    var P = B.parts || {}, want = ['tile', 'syllabus', 'home'].filter(function (k) { return P[k]; });
+    var P = B.make || {}, want = ['tile', 'syllabus', 'home'].filter(function (k) { return P[k]; });
     if (!B.rows.length) { batchStatus('Add a course first.', 'err'); return; }
-    if (!want.length) { batchStatus('Tick at least one: course tile, syllabus or home page.', 'err'); return; }
+    if (!want.length) { batchStatus('Tick at least one thing to make.', 'err'); return; }
     var snap = { course: course, kit: kit, home: home };
     batchBusy = true; renderBatchStates();
     var zip = new JSZip(), usedDir = {}, i = 0, ok = 0, bad = 0, list = B.rows.slice();
@@ -8866,7 +8874,7 @@
       var el = document.querySelector('.brow[data-id="' + r.id + '"] .bst');
       if (el) { el.className = 'bst ' + (r.state || ''); el.textContent = r.state ? STATE_LABEL[r.state] + (r.state === 'done' && r.file ? ': ' + r.file : '') + (r.err ? ': ' + r.err : '') : ''; }
     });
-    $('b-go').disabled = batchBusy; if ($('b-partsgo')) $('b-partsgo').disabled = batchBusy; $('b-retry').hidden = batchBusy || !B.rows.some(function (r) { return r.state === 'err'; });
+    $('b-go').disabled = batchBusy;  $('b-retry').hidden = batchBusy || !B.rows.some(function (r) { return r.state === 'err'; });
     $('b-stop').hidden = !batchBusy;
   }
 
@@ -8914,6 +8922,18 @@
     if (gbw) gbw.innerHTML = gbHtml(r);
     if (gbOpen) { var g = el.querySelector('details.bgbk'); if (g) g.open = true; }
   }
+  function makes(k) { return !!(B.make && B.make[k]); }
+  function rowTileHtml(r) {
+    var mode = r.tileMode || (B.mode === 'Live' ? 'Live' : 'On-Demand');
+    var opt = function (v, t) { return '<option value="' + v + '"' + (mode === v ? ' selected' : '') + '>' + t + '</option>'; };
+    return '<div class="bsubl">Course tile</div><div class="btile">' +
+      '<label>Tile art<select data-f="tileStyle">' + tileOptions(r.tileStyle) + '</select></label>' +
+      '<label>Label<select data-f="tileMode">' + opt('Live', 'Teacher-Led') + opt('On-Demand', 'Self-Guided') + opt('None', 'No label') + '</select></label>' +
+      '<label>Period<input type="text" data-f="tilePeriod" value="' + escHtml(r.tilePeriod || '') + '" placeholder="' + escHtml(mode === 'Live' ? (r.section || 'Period 3') : 'Teacher-Led only') + '"' + (mode === 'Live' ? '' : ' disabled') + '></label>' +
+      '<label>Days<input type="text" data-f="tileDays" value="' + escHtml(r.tileDays || '') + '" placeholder="Mon &amp; Wed"></label>' +
+      '<label>Time<input type="text" data-f="tileTime" value="' + escHtml(r.tileTime || '') + '" placeholder="10:00 AM ET"></label>' +
+      '</div>';
+  }
   function rowHtml(r) {
     var c = courseByCode(r.code);
     if (!c) return '<div class="brow" data-id="' + r.id + '"><div class="bh"><b>' + escHtml(r.code) + '</b> is no longer in the catalog. <button type="button" class="link" data-act="rm">Remove</button></div></div>';
@@ -8922,21 +8942,18 @@
     return '<div class="brow" data-id="' + r.id + '">' +
       '<div class="bh"><div class="bt"><b>' + escHtml(c.title) + '</b> <small>' + escHtml(c.code) + '</small></div>' +
       '<label class="bsec">Section <input type="text" data-f="section" value="' + escHtml(r.section) + '" placeholder="optional"></label>' +
-      '<label class="bsec">Canvas course link <input type="text" data-f="courseUrl" value="' + escHtml(r.courseUrl || '') + '" placeholder="optional, for home page links"></label>' +
+      (makes('home') && !makes('curriculum') ? '<label class="bsec">Canvas course link <input type="text" data-f="courseUrl" value="' + escHtml(r.courseUrl || '') + '" placeholder="optional, for home page links"></label>' : '') +
       '<span class="bst ' + (r.state || '') + '"></span>' +
       '<span class="bbtn"><button type="button" class="sm alt" data-act="sec"' + (batchFull() ? ' disabled title="The batch holds ' + BATCH_MAX + ' files"' : '') + '>Add sections</button><button type="button" class="sm alt" data-act="rm">Remove</button></span></div>' +
-      '<div class="bg">' +
-      '<label>Home page style<select data-f="theme">' + themeOptions(r.theme, c.subject) + '</select></label>' +
-      '<label>Course tile<select data-f="tileStyle"' + (r.tileOn ? '' : ' disabled') + '>' + tileOptions(r.tileStyle) + '</select></label>' +
-      '<label class="inc"><input type="checkbox" data-f="tileOn"' + (r.tileOn ? ' checked' : '') + '><span>Include the course tile</span></label>' +
-      '</div>' +
-      '<div class="bmlab">Modules</div><div class="bmbox"><div class="bmhead"><span class="bmn">' + modCount(r, units) + '</span>' +
+      (makes('home') ? '<div class="bg"><label>Home page style<select data-f="theme">' + themeOptions(r.theme, c.subject) + '</select></label></div>' : '') +
+      (makes('tile') ? rowTileHtml(r) : '') +
+      (makes('curriculum') ? (      '<div class="bmlab">Modules</div><div class="bmbox"><div class="bmhead"><span class="bmn">' + modCount(r, units) + '</span>' +
       '<button type="button" class="link" data-act="all">Select all</button><button type="button" class="link" data-act="none">Clear</button>' +
       '<label class="inc il"><input type="checkbox" data-f="byModule"' + (r.byModule ? ' checked' : '') + '><span>Dates by module</span></label></div>' +
       '<div class="bmlist">' + mods + '</div></div>' +
       '<div class="bdr"><label class="inc il"><input type="checkbox" data-f="ownDates"' + (r.ownDates ? ' checked' : '') + '><span>Different dates for this course</span></label>' +
       (r.ownDates ? '<span class="bdates">' + dateInputs('rd', r.dates) + '</span><div class="hint">Blank uses the date set for every course.</div>' : '') + '</div>' +
-      '<div class="bgbw">' + gbHtml(r) + '</div>' +
+      '<div class="bgbw">' + gbHtml(r) + '</div>') : '') +
       '</div>';
   }
   // The course menu: every course with a ready kit, as checkboxes, filtered by the search
@@ -8968,6 +8985,12 @@
     $('b-rows').innerHTML = B.rows.length ? B.rows.map(rowHtml).join('') : '<div class="hint">No courses yet. Search above and select each course to add it.</div>';
     document.querySelectorAll('#b-rows .brow').forEach(function (el) { if (gbo[el.dataset.id]) { var g = el.querySelector('details.bgbk'); if (g) g.open = true; } var l = el.querySelector('.bmlist'); if (l && top[el.dataset.id]) l.scrollTop = top[el.dataset.id]; });
     if (window.scrollY !== sy) window.scrollTo(0, sy);
+    var M = B.make || {};
+    document.querySelectorAll('#b-make [data-make]').forEach(function (cb) { cb.checked = !!M[cb.dataset.make]; });
+    $('b-tiles').hidden = !M.tile; $('b-datestep').hidden = !M.curriculum;
+    var n = 0; document.querySelectorAll('#batch-view .step').forEach(function (st) { if (!st.hidden) { var sp = st.querySelector('h2 .n'); if (sp) sp.textContent = ++n; } });
+    $('b-go').textContent = M.curriculum ? 'Build and download all' : 'Download files';
+    $('b-gohint').textContent = M.curriculum ? 'One .imscc file per row' + (M.tile || M.syllabus ? ', with ' + [M.tile && 'tile', M.syllabus && 'syllabus'].filter(Boolean).join(' and ') : '') + '.' : 'One zip, a folder per row.';
     renderBatchStates();
   }
   function rowById(id) { return B.rows.filter(function (r) { return r.id === id; })[0]; }
@@ -8984,25 +9007,15 @@
       else { B.rows = B.rows.filter(function (r) { return r.code !== c.code; }); saveBatch(); renderBatch(); }
       renderBatchFinder();
     });
-    $('b-go').addEventListener('click', function () { runBatch(false); });
-    $('b-tileStyle').innerHTML = '<option value="-">As set on each row</option>' + tileOptions('-');
+    $('b-go').addEventListener('click', function () { if (makes('curriculum')) runBatch(false); else runBatchParts(); });
+    $('b-make').addEventListener('change', function (e) { var k = e.target.dataset.make; if (!k) return; (B.make = B.make || {})[k] = e.target.checked; saveBatch(); renderBatch(); });
+    $('b-tileStyle').innerHTML = '<option value="-">Choose to set all</option>' + tileOptions('-');
     $('b-tileDays').value = B.tileDays || ''; $('b-tileTime').value = B.tileTime || '';
-    $('b-tileDays').addEventListener('input', function () { B.tileDays = this.value; saveBatch(); });
-    $('b-tileTime').addEventListener('input', function () { B.tileTime = this.value; saveBatch(); });
-    $('b-tileOn').addEventListener('change', function () {
-      if (this.value) { var on = this.value === '1'; B.rows.forEach(function (r) { r.tileOn = on; }); saveBatch(); renderBatch(); }
-      this.value = '';
-    });
-    $('b-tileStyle').addEventListener('change', function () {
-      if (this.value !== '-') { var v = this.value; B.rows.forEach(function (r) { r.tileStyle = v; }); saveBatch(); renderBatch(); }
-      this.value = '-';
-    });
-    $('b-parts').querySelectorAll('[data-part]').forEach(function (cb) {
-      var P = B.parts || (B.parts = { tile: true, syllabus: true, home: true });
-      cb.checked = !!P[cb.dataset.part];
-      cb.addEventListener('change', function () { B.parts[cb.dataset.part] = cb.checked; saveBatch(); });
-    });
-    $('b-partsgo').addEventListener('click', runBatchParts);
+    function setAll(f, v) { B.rows.forEach(function (r) { r[f] = v; }); saveBatch(); renderBatch(); }
+    $('b-tileStyle').addEventListener('change', function () { if (this.value !== '-') setAll('tileStyle', this.value); this.value = '-'; });
+    $('b-tileMode').addEventListener('change', function () { if (this.value !== '-') setAll('tileMode', this.value); this.value = '-'; });
+    $('b-tileDays').addEventListener('change', function () { B.tileDays = this.value; setAll('tileDays', this.value); });
+    $('b-tileTime').addEventListener('change', function () { B.tileTime = this.value; setAll('tileTime', this.value); });
     $('b-retry').addEventListener('click', function () { runBatch(true); });
     $('b-stop').addEventListener('click', function () { batchStop = true; batchStatus('Stopping after the current file…'); });
     $('b-clear').addEventListener('click', function () {
@@ -9033,6 +9046,7 @@
       } else if (t.dataset.rd) { r.dates[t.dataset.rd] = t.value; saveBatch(); return;
       } else if (t.dataset.f === 'section') { r.section = t.value; saveBatch(); return;
       } else if (t.dataset.f === 'courseUrl') { r.courseUrl = t.value.trim(); saveBatch(); return;
+      } else if (/^tile(Period|Days|Time)$/.test(t.dataset.f || '')) { r[t.dataset.f] = t.value; saveBatch(); return;
       } else if (t.type === 'checkbox') r[t.dataset.f] = t.checked;
       else r[t.dataset.f] = t.value;
       saveBatch(); renderBatch();
