@@ -58,6 +58,17 @@
   },
   {
    "date": "2026-12-18",
+   "code": "1001010",
+   "course": "M/J Language Arts 1",
+   "grade": "6",
+   "subject": "English Language Arts",
+   "kit": "1001010-m2-sparkle",
+   "unit": "Poetry and Short Stories",
+   "modules": 4,
+   "sparkle": true
+  },
+  {
+   "date": "2026-12-18",
    "code": "1001040",
    "course": "M/J Language Arts 2",
    "grade": "7",
