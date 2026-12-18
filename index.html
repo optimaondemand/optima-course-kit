@@ -798,7 +798,7 @@
         </div>
         <div class="no-hr"><label for="f-teacherEmail">Email</label><input type="email" id="f-teacherEmail" placeholder="you@optimaed.com"></div>
         <div class="row no-hr">
-          <div><label for="f-mode">Course mode</label><select id="f-mode"><option value="On-Demand">On-Demand</option><option value="Live">Live</option></select></div>
+          <div><label for="f-mode">Course mode</label><select id="f-mode"><option value="On-Demand">Self-Guided</option><option value="Live">Teacher-Led</option></select></div>
           <div><label for="f-term">Term</label><input type="text" id="f-term" placeholder="Fall 2026"></div>
         </div>
         <div class="row no-hr">
@@ -867,7 +867,7 @@
     <section class="screen" data-screen="q-tile" hidden>
       <h2 class="q">Course tile</h2>
       <div class="tiles two yn">
-        <button type="button" class="tile big" data-q="tile" data-v="1"><span class="tt">Add a course tile</span><span class="ts">Your name, the course and Live or On-Demand on this year&rsquo;s tile art. It goes in the file and becomes the course image when you import.</span></button>
+        <button type="button" class="tile big" data-q="tile" data-v="1"><span class="tt">Add a course tile</span><span class="ts">Your name, the course and Teacher-Led or Self-Guided on this year&rsquo;s tile art. It goes in the file and becomes the course image when you import.</span></button>
         <button type="button" class="tile big" data-q="tile" data-v="0"><span class="tt">Skip this step</span><span class="ts">Canvas keeps whatever course image it has.</span></button>
       </div>
     </section>
@@ -898,7 +898,7 @@
       <h2 class="q">Syllabus</h2>
       <div class="skiptop"><button type="button" class="sm alt skip" data-q="syllabus">Skip this step</button> Restores the defaults for this part.</div>
     <div class="step locked" id="stepS">
-      <div class="hint">The kit fills your course's Canvas <b>Syllabus</b> page with this. Your name, email, class meeting and Live/On-Demand mode come from the details you gave earlier; the course title, code and description come from the course. Every section below can be edited or switched off, and you can add your own. Mid-year changes: come back here, edit, and use <b>Copy syllabus HTML</b>, then in your live course open Syllabus, Edit, the HTML editor, and paste over what is there. The home page's Syllabus tile keeps working either way.</div>
+      <div class="hint">The kit fills your course's Canvas <b>Syllabus</b> page with this. Your name, email, class meeting and Teacher-Led/Self-Guided mode come from the details you gave earlier; the course title, code and description come from the course. Every section below can be edited or switched off, and you can add your own. Mid-year changes: come back here, edit, and use <b>Copy syllabus HTML</b>, then in your live course open Syllabus, Edit, the HTML editor, and paste over what is there. The home page's Syllabus tile keeps working either way.</div>
       <label style="display:flex;align-items:center;gap:8px;margin-top:10px;"><input type="checkbox" id="syl-on" checked> Put this syllabus on the Canvas Syllabus page in my kit</label>
       <div class="actions"><button type="button" class="sm alt" data-action="sylPreview">Preview syllabus</button><button type="button" class="sm alt" data-action="sylCopy">Copy syllabus HTML</button><button type="button" class="sm alt" data-action="sylDownload">Download syllabus .html</button><button type="button" class="sm alt" data-action="sylReset">Reset to course defaults</button></div>
       <div class="status" id="syl-status"></div>
@@ -920,7 +920,7 @@
               <label class="f"><span>Grade band (sets the AI section)</span>
                 <select data-path="meta.band"><option value="k5">Elementary (K&ndash;5)</option><option value="68">Middle school (6&ndash;8)</option><option value="912">High school (9&ndash;12)</option></select></label>
             </div>
-            <label class="f"><span>Format line (leave blank for the standard wording)</span><input type="text" data-path="meta.fmt" placeholder="Live (synchronous) - scheduled classes on Optima's VR campus"></label>
+            <label class="f"><span>Format line (leave blank for the standard wording)</span><input type="text" data-path="meta.fmt" placeholder="Teacher-Led (synchronous) - scheduled classes on Optima's VR campus"></label>
           </div>
         </details>
         <details class="sylsec" id="card-desc" open><summary>Course description</summary>
@@ -1226,7 +1226,7 @@
       </div>
       <div class="row">
         <div><label for="b-teacherEmail">Email</label><input type="email" id="b-teacherEmail" placeholder="name@optimaed.com"></div>
-        <div><label for="b-mode">Section type</label><select id="b-mode"><option>On-Demand</option><option>Live</option></select></div>
+        <div><label for="b-mode">Section type</label><select id="b-mode"><option value="On-Demand">Self-Guided</option><option value="Live">Teacher-Led</option></select></div>
       </div>
       <div class="row">
         <div><label for="b-meeting">Study Hall or class meeting</label><input type="text" id="b-meeting" placeholder="Study Hall: 1:00 PM ET"></div>
@@ -1519,7 +1519,7 @@
       chips.push('<div style="' + CHIPT + '"><span style="' + CHIP_LABELT + '">' + esc(String(label).toUpperCase()) + '</span>' + (inner || esc(value)) + '</div>');
     }
     chip('Term', h.term);
-    chip('Section', [h.section, h.mode].filter(function (v) { return String(v || '').trim(); }).join(' \u00b7 '));
+    chip('Section', [h.section, ({ 'Live': 'Teacher-Led', 'On-Demand': 'Self-Guided' })[h.mode] || h.mode].filter(function (v) { return String(v || '').trim(); }).join(' \u00b7 '));
     chip('Meets', h.meeting);
     var teacher = String(h.teacherName || '').trim();
     if (teacher) {
@@ -1902,11 +1902,11 @@
     // Optima says teacher in both modes (program rule, 2026-08); the standalone builder still says facilitator for On-Demand.
     function role() { return 'teacher'; }
     function isLive() { return state.meta.mode === 'Live'; }
-    function modeLabel() { return isLive() ? 'Live (Synchronous)' : 'On-Demand (Asynchronous)'; }
+    function modeLabel() { return isLive() ? 'Teacher-Led (Synchronous)' : 'Self-Guided (Asynchronous)'; }
     function fmtLine() {
       return t(state.meta.fmt) || (isLive()
-        ? 'Live (synchronous) · scheduled classes on Optima’s VR campus'
-        : 'On-Demand (asynchronous) · self-paced within each quarter');
+        ? 'Teacher-Led (synchronous) · scheduled classes on Optima’s VR campus'
+        : 'Self-Guided (asynchronous) · self-paced within each quarter');
     }
     function fill(s) { return String(s == null ? '' : s).replace(/\{role\}/g, role()); }
 
@@ -1974,19 +1974,19 @@
         if (!state.delivery.on) return [];
         var cum = t(state.delivery.cumulative);
         if (isLive()) {
-          out.push({ t: 'bar', text: 'Live (Synchronous) Learning' });
-          out.push({ t: 'body', text: 'In the **Live** section you join scheduled class meetings on Optima’s VR campus, where your teacher leads instruction in real time and you learn alongside classmates. The readings, activities, assignments, and projects are the same as the On-Demand course; what differs is the pacing — the class moves through the material together on the class schedule rather than at each scholar’s own pace, and class time is also used for demonstrations, questions, and guided practice.' + (cum ? ' ' + cum : '') });
+          out.push({ t: 'bar', text: 'Teacher-Led (Synchronous) Learning' });
+          out.push({ t: 'body', text: 'In the **Teacher-Led** section you join scheduled class meetings on Optima’s VR campus, where your teacher leads instruction in real time and you learn alongside classmates. The readings, activities, assignments, and projects are the same as the Self-Guided course; what differs is the pacing — the class moves through the material together on the class schedule rather than at each scholar’s own pace, and class time is also used for demonstrations, questions, and guided practice.' + (cum ? ' ' + cum : '') });
           out.push({ t: 'body', text: '**Attendance is measured by presence and participation.** Attend the scheduled sessions on time and ready to take part. If you must miss a class, notify the school in advance and your teacher will tell you how to make up the work. Completing your work still means a **sincere attempt** — real effort on real work — and assignments open and close with each quarter.' });
           out.push({ t: 'panel', tone: 'cyan', lead: 'You meet regularly with a teacher.',
                      text: t(state.delivery.tagline) || 'The class gathers throughout the week in VR and on Microsoft Teams for live instruction and discussion.' });
-          out.push({ t: 'body', text: 'This course is also offered as an **On-Demand (asynchronous)** section that scholars pace themselves. If that is your enrollment, use the On-Demand syllabus instead of this one.' });
+          out.push({ t: 'body', text: 'This course is also offered as a **Self-Guided (asynchronous)** section that scholars pace themselves. If that is your enrollment, use the Self-Guided syllabus instead of this one.' });
         } else {
-          out.push({ t: 'bar', text: 'On-Demand (Asynchronous) Learning' });
-          out.push({ t: 'body', text: 'In the **On-Demand** section you move through the course at your own pace within each quarter, guided by due dates that keep you on track. All assignments for a quarter open at its start and close at its end; there is no grade penalty for missing an individual due date, but any assignment not completed by the end of the quarter receives a **zero**, so steady pacing matters.' + (cum ? ' ' + cum : '') });
+          out.push({ t: 'bar', text: 'Self-Guided (Asynchronous) Learning' });
+          out.push({ t: 'body', text: 'In the **Self-Guided** section you move through the course at your own pace within each quarter, guided by due dates that keep you on track. All assignments for a quarter open at its start and close at its end; there is no grade penalty for missing an individual due date, but any assignment not completed by the end of the quarter receives a **zero**, so steady pacing matters.' + (cum ? ' ' + cum : '') });
           out.push({ t: 'body', text: '**Attendance is measured by assignment completion.** Per school policy, a scholar who completes no assignment for ten consecutive school days, without notifying the school in advance, may be dropped from the course. Completion means a **sincere attempt** — real effort on real work, not rushed or corrupted files, nonsense submissions, or AI-generated filler.' });
           out.push({ t: 'panel', tone: 'cyan', lead: 'You are never on your own.',
                      text: t(state.delivery.tagline) || 'A live teacher grades your work, gives feedback, and hosts a weekly study hall and VR workshops.' });
-          out.push({ t: 'body', text: 'This course is also taught as a **Live (synchronous)** section that meets on a schedule on Optima’s VR campus. If that is your enrollment, use the Live syllabus instead of this one.' });
+          out.push({ t: 'body', text: 'This course is also taught as a **Teacher-Led (synchronous)** section that meets on a schedule on Optima’s VR campus. If that is your enrollment, use the Teacher-Led syllabus instead of this one.' });
         }
       }
       else if (id === 'ai') {
@@ -2076,8 +2076,8 @@
 
       if (state.about.on) {
         var tail = isLive()
-          ? 'Optima also offers this course as an On-Demand section with the same content and expectations, described in its own syllabus. Exact pacing, scheduled dates, and a few activities may vary from section to section and term to term. Your teacher will confirm the specifics for your section.'
-          : 'Optima also offers this course as a Live section with the same content and expectations, described in its own syllabus. Exact pacing and a few activities may vary from term to term. Your teacher will confirm the specifics for your section.';
+          ? 'Optima also offers this course as a Self-Guided section with the same content and expectations, described in its own syllabus. Exact pacing, scheduled dates, and a few activities may vary from section to section and term to term. Your teacher will confirm the specifics for your section.'
+          : 'Optima also offers this course as a Teacher-Led section with the same content and expectations, described in its own syllabus. Exact pacing and a few activities may vary from term to term. Your teacher will confirm the specifics for your section.';
         doc.push({ t: 'note', lead: 'About this syllabus.',
                    text: 'This is the plan for the **' + modeLabel() + '** section of the course as designed. ' +
                          (t(state.about.text) ? t(state.about.text) + ' ' : '') + tail });
@@ -2098,7 +2098,7 @@
       (placed.end || []).forEach(function (c) { doc = doc.concat(customBlocks(c)); });
 
       if (state.footer.on && t(state.footer.text)) {
-        var tailF = t(m.title) + ' · ' + (isLive() ? 'Live (synchronous)' : 'On-Demand (asynchronous)') +
+        var tailF = t(m.title) + ' · ' + (isLive() ? 'Teacher-Led (synchronous)' : 'Self-Guided (asynchronous)') +
           ' section' + (t(m.code) ? ' · ' + t(m.code) : '') + ' · Optima Academy Online, ' + YEAR + '. ';
         doc.push({ t: 'footer', text: tailF + t(state.footer.text) });
       }
@@ -2390,8 +2390,8 @@
       }
       var dh = root.querySelector('#deliveryHint');
       if (dh) dh.textContent = isLive()
-        ? 'The Live wording is used: scheduled meetings on the VR campus, attendance by presence and participation, and a pointer to the On-Demand syllabus.'
-        : 'The On-Demand wording is used: self-paced within each quarter, attendance by assignment completion, the ten-day rule, and a pointer to the Live syllabus.';
+        ? 'The Teacher-Led wording is used: scheduled meetings on the VR campus, attendance by presence and participation, and a pointer to the Self-Guided syllabus.'
+        : 'The Self-Guided wording is used: self-paced within each quarter, attendance by assignment completion, the ten-day rule, and a pointer to the Teacher-Led syllabus.';
       ['about', 'objectives', 'miles', 'dates', 'grading', 'delivery', 'ai', 'vr', 'scholar', 'needs', 'footer'].forEach(function (id) {
         var card = root.querySelector('#card-' + id);
         if (card) card.classList.toggle('off', !state[id].on);
@@ -2531,7 +2531,7 @@
     Syl.render(root);
     $('syl-on').checked = home.syllabusOn !== false;
     var s = home.syllabus, who = [s.meta.teacher || '[your name]', s.meta.email || '[your email]', s.meta.office || '[class meeting or office hours]'].join(' \u00b7 ');
-    $('syl-derived').textContent = 'From your details: ' + who + ' \u00b7 ' + (s.meta.mode === 'Live' ? 'Live' : 'On-Demand') + ' section. Go back to Tell us about you to change them and they change here.';
+    $('syl-derived').textContent = 'From your details: ' + who + ' \u00b7 ' + (s.meta.mode === 'Live' ? 'Teacher-Led' : 'Self-Guided') + ' section. Go back to Tell us about you to change them and they change here.';
     if (focus) { var again = root.querySelector('[data-path="' + focus + '"]'); if (again && again !== document.activeElement) again.focus(); }
     refreshSyllabusPreview();
   }
@@ -2564,7 +2564,7 @@
     fr.srcdoc = '<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;padding:18px;background:#e8ecf5;">' + syllabusHtml() + '</body></html>';
   }
   function syllabusFilename() {
-    return [slug(course.title), 'syllabus', home.mode === 'Live' ? 'live' : 'on-demand', slug(home.teacherName) || 'teacher'].filter(Boolean).join('-') + '.html';
+    return [slug(course.title), 'syllabus', home.mode === 'Live' ? 'teacher-led' : 'self-guided', slug(home.teacherName) || 'teacher'].filter(Boolean).join('-') + '.html';
   }
   function wireSyllabus() {
     var step = $('stepS'), root = $('syl-form');
@@ -2821,7 +2821,8 @@
     if (m === 'od' || m === 'ondemand' || m === 'asynchronous') return 'od';
     return '';
   }
-  var MODE_LABEL = { live: 'Live', od: 'On-Demand' };
+  var MODE_LABEL = { live: 'Live', od: 'On-Demand' };  // stored values; never shown
+  var MODE_TEXT = { live: 'Teacher-Led', od: 'Self-Guided' };  // what teachers see
   function readyCount(c) { return c.kits.filter(function (k) { return k.status === 'ready'; }).length; }
   // A kit is new for three days after `added`, the day it first became ready in the
   // store (make_catalog.py stamps it once and carries it forward across rebuilds).
@@ -2948,14 +2949,14 @@
       var seg = document.createElement('div'); seg.className = 'seg'; seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Section type');
       ['live', 'od'].forEach(function (m) {
         if (!modes[m]) return;
-        var b = document.createElement('button'); b.type = 'button'; b.className = finder.mode === m ? 'on' : ''; b.textContent = MODE_LABEL[m];
+        var b = document.createElement('button'); b.type = 'button'; b.className = finder.mode === m ? 'on' : ''; b.textContent = MODE_TEXT[m];
         b.setAttribute('aria-pressed', finder.mode === m ? 'true' : 'false');
         b.addEventListener('click', function () { if (finder.mode === m) return; finder.mode = m; saveFinder(); kit = null; lockDownstream(); renderKits(); renderPreview(); });
         seg.appendChild(b);
       });
       el.appendChild(seg);
       var h = document.createElement('div'); h.className = 'hint';
-      h.textContent = 'This course has separate kits for Live and On-Demand sections. Pick your section type; a kit with no section label works for both.';
+      h.textContent = 'This course has separate kits for Teacher-Led and Self-Guided sections. Pick your section type; a kit with no section label works for both.';
       el.appendChild(h);
     }
     var out = [], anyReady = false;
@@ -2969,7 +2970,7 @@
         : (k.status === 'spec-only' ? 'Authored, not built yet' : 'Coming');
       var on = kit && kit.id === k.id && !(home.onlyModules && home.onlyModules.length);
       out.push(tile('kit' + (on ? ' on' : ''),
-        (isNewKit(k) ? newPill() : '') + '<span class="tt">' + escHtml(k.label) + (piecesPath() ? '' : ', complete') + '</span>' + (m ? '<span class="pill grey">' + escHtml(MODE_LABEL[m].toUpperCase()) + '</span>' : '') +
+        (isNewKit(k) ? newPill() : '') + '<span class="tt">' + escHtml(k.label) + (piecesPath() ? '' : ', complete') + '</span>' + (m ? '<span class="pill grey">' + escHtml(MODE_TEXT[m].toUpperCase()) + '</span>' : '') +
         '<span class="ts">' + escHtml(s) + '</span>' + (ready ? '' : '<span class="pill grey">PENDING</span>'),
         ' data-part="kit" data-kit="' + escHtml(k.id) + '"', !ready));
     });
@@ -5426,13 +5427,14 @@
   var TILE_FIELDS = [
     { k: 'title',   label: 'Course title',          ph: 'English 1' },
     { k: 'teacher', label: 'Teacher name',          ph: 'Ms. Thalia Trussell' },
-    { k: 'mode',    label: 'Live / On-Demand pill', select: ['Live', 'On-Demand', 'None'] },
+    { k: 'mode',    label: 'Teacher-Led / Self-Guided pill', select: ['Live', 'On-Demand', 'None'] },
     { k: 'period',  label: 'Period or section',     ph: 'Period 3' },
     { k: 'days',    label: 'Days',                  ph: 'Mon & Wed' },
     { k: 'time',    label: 'Time',                  ph: '10:00–10:50 AM ET' }
   ];
   var TILES_STORE = 'optima-course-kit-tiles';
   // Every tile carries its own details. Editing applies to whichever tiles are selected.
+  var TILE_MODE_TEXT = { 'Live': 'Teacher-Led', 'On-Demand': 'Self-Guided' };
   function blankTile() { return { style: 'upper/english', title: '', teacher: '', mode: 'Live', days: '', time: '', period: '' }; }
   function blankTiles() { return { count: 1, per: [blankTile()], sel: [true] }; }
   var tiles = blankTiles();
@@ -5494,7 +5496,7 @@
     var parts = [d.title, d.teacher, d.period].map(function (s) {
       return String(s || '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
     }).filter(Boolean);
-    if (d.mode !== 'None') parts.push(d.mode === 'On-Demand' ? 'OD' : 'Live');
+    if (d.mode !== 'None') parts.push(d.mode === 'On-Demand' ? 'Self_Guided' : 'Teacher_Led');
     parts.push('Tile');
     return parts.join('_') + '.png';
   }
@@ -5583,7 +5585,7 @@
     ctx.fillStyle = TILE_PILL; ctx.fill();
     ctx.lineWidth = 5; ctx.strokeStyle = '#ffffff'; ctx.stroke();
     ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    var label = d.mode === 'On-Demand' ? 'ON-DEMAND' : 'LIVE';
+    var label = d.mode === 'On-Demand' ? 'SELF-GUIDED' : 'TEACHER-LED';
     var f4 = fitLines(ctx, label, '600', pw - 60, 72, 44, 1);
     ctx.font = '600 ' + f4.px + 'px Poppins, "Segoe UI", Arial, sans-serif';
     ctx.fillText(label, px0 + pw / 2, py0 + ph / 2 + 4);
@@ -5672,7 +5674,7 @@
     if (lastBand) opts.push('</optgroup>');
     sel.innerHTML = opts.join('');
     $('tl-period').value = d.period; $('tl-period').disabled = d.mode !== 'Live';
-    $('tl-period').placeholder = d.mode === 'Live' ? 'Period 3' : 'On-Demand tiles carry no period';
+    $('tl-period').placeholder = d.mode === 'Live' ? 'Period 3' : 'Self-Guided tiles carry no period';
     $('tl-days').value = d.days; $('tl-time').value = d.time;
     $('tl-derived').textContent = course.homeroom ? 'From your details: ' + (d.teacher || '[your name]') + ' · Homeroom. Go back to Teacher details to change your name.' : 'From your details: ' + (d.teacher || '[your name]') + ' \u00b7 ' + d.title + ' \u00b7 ' + (d.mode === 'Live' ? 'Live' : 'On-Demand') + ' section. Go back to Tell us about you to change them and they change here.';
     drawKitTile($('tile-prev')).catch(function (e) { $('tl-status').textContent = 'Could not draw the tile: ' + e.message; });
@@ -5712,7 +5714,7 @@
       var input;
       if (f.select) {
         input = '<select' + attrs + '>' + (v == null ? '<option value="" selected>(varies)</option>' : '') + f.select.map(function (o) {
-          return '<option value="' + o + '"' + (v === o ? ' selected' : '') + '>' + o + '</option>';
+          return '<option value="' + o + '"' + (v === o ? ' selected' : '') + '>' + (TILE_MODE_TEXT[o] || o) + '</option>';
         }).join('') + '</select>';
       } else {
         input = '<input type="text"' + attrs + ' value="' + escHtml(v == null ? '' : v) + '" placeholder="' + escHtml(v == null ? '(varies)' : (f.ph || '')) + '" autocomplete="off">';
@@ -6360,7 +6362,7 @@
     var modes = {}; course.kits.forEach(function (k) { var m = kitMode(k); if (m) modes[m] = true; });
     if (!(modes.live || modes.od)) return '';
     return '<div class="seg" role="group" aria-label="Section type">' + ['live', 'od'].filter(function (m) { return modes[m]; }).map(function (m) {
-      return '<button type="button" data-secmode="' + m + '" class="' + (finder.mode === m ? 'on' : '') + '" aria-pressed="' + (finder.mode === m ? 'true' : 'false') + '">' + escHtml(MODE_LABEL[m]) + '</button>';
+      return '<button type="button" data-secmode="' + m + '" class="' + (finder.mode === m ? 'on' : '') + '" aria-pressed="' + (finder.mode === m ? 'true' : 'false') + '">' + escHtml(MODE_TEXT[m]) + '</button>';
     }).join('') + '</div>';
   }
   var modSections = [];

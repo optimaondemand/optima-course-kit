@@ -146,7 +146,7 @@ together.
 |---|---|
 | Welcome | "Course Optimizer" + one line of purpose. Three tiles: **Customize an Optima course** (the full journey), **Upload your own cartridge** (the teacher's own .imscc; see below) or **Preview a course in the course catalogue** (grade -> subject -> course -> part -> download, no configuration). Shows the saved teacher name with Clear. |
 | Grade, subject, course | Tiles built from `catalog.json`: K-12 as bare numerals (grades with no course greyed), then one tile per subject with no counts, each on the 2026-27 course tile background for that subject and band from `tiles/` (Career Education and Critical Thinking share an **Electives** tile on the College & Career art), then course tiles (**I teach one subject across grades** under the grade numerals skips the grade: every subject, then that subject's courses for every grade under grade headings; a course screen reached by grade offers "Show <subject> for every grade"; Honors/Standard pills, code, "n of m kits ready"; no ready kit = greyed "Coming"; a gold **NEW** pill in the corner for three days after a kit first reaches the store, from the catalog's `added` date, on the kit tile too). A folded **Search the full course list** keeps the old finder (search box, grade chips, subject filter, list). |
-| Course tile | After the home page question: **Do you want a course tile for your Canvas dashboard?** Yes draws the 2026-27 tile for the subject and band with the teacher's name, the course title and the LIVE or ON-DEMAND pill (Live sections also carry the section as the period line; days and time optional). The PNG goes into the file as `web_resources/course-tile.jpg`, listed in the manifest, and `course_settings.xml` names it in `image_identifier_ref`, so Canvas sets it as the course image on import. Also downloadable on its own. Never in a module-only file. |
+| Course tile | After the home page question: **Do you want a course tile for your Canvas dashboard?** Yes draws the 2026-27 tile for the subject and band with the teacher's name, the course title and the TEACHER-LED or SELF-GUIDED pill (Teacher-Led sections also carry the section as the period line; days and time optional). The PNG goes into the file as `web_resources/course-tile.jpg`, listed in the manifest, and `course_settings.xml` names it in `image_identifier_ref`, so Canvas sets it as the course image on import. Also downloadable on its own. Never in a module-only file. |
 | Preview or configure | **Preview the course** shows the home page in the pane, every module's items (click any page, assignment, discussion or quiz to read it) and the printable course; **Configure it for Canvas** continues. **Configure for Canvas** goes straight on. |
 | Select modules | One list of every module in every ready kit, in calendar order (Semester 1, Semester 2). A kit whose Canvas modules are weeks shows one tile per unit with its week count. A Sparkle kit is a **blue** tile placed right after the original module it stands in for (`replaces` in the store's `course.json`); a teacher may pick both. "Select all" takes a semester's originals. Below the tiles, **Order in Canvas** lists the picks with a running week total; drag a row or use the arrows. A tick box decides whether the file carries a home page, syllabus and course tile or only adds the modules to a course already in Canvas (default: on when a whole semester is picked). Module numbers and week counts shown here are planning labels and are never written into a file. The home page / syllabus / tile path still picks one semester kit. |
 | Tell us about you | Name, title, email, mode, term, section, meeting, Teams link. Saved to `localStorage` `optima-course-kit-teacher` and applied to every new kit's home page and syllabus. |
@@ -194,7 +194,7 @@ What the kit fills in: title, code and grade band from the catalog course; badge
 the kit label and grade; the description from `syllabus-courses.json` (fetched from
 teacher-homepages, blank when the catalogue has none); the grading cards from the
 gradebook groups and weights (the gradebook panel), following them until the teacher edits the cards;
-teacher name, email, class meeting and Live/On-Demand mode from the details screen on every render
+teacher name, email, class meeting and Teacher-Led/Self-Guided mode from the details screen on every render
 and build, never typed twice. Every stock section can be edited or switched off; the
 teacher's own sections (paragraphs, bullets, small table, highlighted note) slot in
 wherever she chooses. State lives in `home.syllabus`, saved per kit with the rest.
@@ -269,7 +269,7 @@ styles only. Source of the design: the theme-and-motion review artifact (2026-09
 
 The second tab makes Canvas dashboard tiles (1920 x 1080 PNG). Set how many tiles, then
 click tiles on the right to select them (Ctrl-click adds to the selection) and fill in
-course title, teacher, the Live / On-Demand pill (or none), period, days, time and the
+course title, teacher, the Teacher-Led / Self-Guided pill (or none), period, days, time and the
 tile style on the left. What you type goes on every selected tile, so select all five
 sections for the shared details and one at a time for the period. A field that differs
 across the selection shows "(varies)". A new tile starts as a copy of the last one. The
