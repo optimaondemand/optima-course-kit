@@ -1250,8 +1250,18 @@
       <div class="bresults" id="b-results"></div>
       <div id="b-rows"></div>
     </div>
+    <div class="step" id="b-tiles">
+      <h2><span class="n">4</span> Course tiles</h2>
+      <div class="bdates">
+        <label class="bd">Tile on every course<select id="b-tileOn"><option value="">As set on each row</option><option value="1">Include</option><option value="0">Leave out</option></select></label>
+        <label class="bd">Tile art<select id="b-tileStyle"><option value="-">As set on each row</option></select></label>
+        <label class="bd">Days<input type="text" id="b-tileDays" placeholder="Mon &amp; Wed"></label>
+        <label class="bd">Time<input type="text" id="b-tileTime" placeholder="10:00&ndash;10:50 AM ET"></label>
+      </div>
+      <div class="actions"><button type="button" class="alt" id="b-tilesgo">Download tiles only</button></div>
+    </div>
     <div class="step">
-      <h2><span class="n">4</span> Download</h2>
+      <h2><span class="n">5</span> Download</h2>
       <div class="hint">One .imscc file per row, downloaded as each is built. Import each file into its own Canvas course shell.</div>
       <div class="actions"><button type="button" id="b-go">Build and download all</button><button type="button" class="alt" id="b-retry" hidden>Retry failed</button><button type="button" class="alt" id="b-stop" hidden>Stop</button><button type="button" class="alt" id="b-clear">Remove all courses</button></div>
       <div class="status" id="b-status"></div>
@@ -8613,7 +8623,7 @@
   var batchRun = false, batchStop = false, batchBusy = false;
   var B = loadBatch();
   function loadBatch() {
-    var d = { teacherName: '', teacherTitle: '', teacherEmail: '', meeting: '', studyHall: '', mode: 'On-Demand', dates: { unlock_at: '', due_at: '', lock_at: '' }, rows: [], seq: 0 };
+    var d = { teacherName: '', teacherTitle: '', teacherEmail: '', meeting: '', studyHall: '', mode: 'On-Demand', tileDays: '', tileTime: '', dates: { unlock_at: '', due_at: '', lock_at: '' }, rows: [], seq: 0 };
     try { var s = JSON.parse(localStorage.getItem(BATCH_STORE) || 'null'); if (s && s.rows) { Object.keys(d).forEach(function (k) { if (s[k] === undefined) s[k] = d[k]; }); s.rows.forEach(function (r) { if (r.byModule === undefined) r.byModule = true; }); return s; } } catch (e) { /* ignore */ }
     var p = loadProfile(); PROFILE_FIELDS.forEach(function (f) { if (p[f] && d[f] !== undefined) d[f] = p[f]; });
     return d;
@@ -8746,6 +8756,7 @@
         home.addon = false; home.vrBundle = false;
         if (r.theme && THEMES[r.theme]) applyTheme(r.theme);
         home.tileOn = !!r.tileOn; home.tileStyle = r.tileStyle || ''; home.tilePeriod = r.section ? r.section : null;
+        home.tileDays = B.tileDays || ''; home.tileTime = B.tileTime || '';
         if (kit.mix) reconcileMixGroups();
         if (r.gb) { applyRowGb(r); syncSyllabusGrading(); }
         applyModuleOrder(); renumberWeeks();
@@ -8796,6 +8807,39 @@
       batchStatus((batchStop ? 'Stopped. ' : 'Done. ') + ok + ' file' + (ok === 1 ? '' : 's') + ' downloaded' + (bad ? ', ' + bad + ' failed (marked below)' : '') + '.', bad ? 'err' : 'ok');
     });
   }
+  // Tiles only: the same tile each row would bake into its file, as PNGs in one zip.
+  function batchTile(r) {
+    var c = courseByCode(r.code), live = B.mode === 'Live';
+    var auto = styleKey(tileStyleForSubject(c ? c.subject : '', c ? gradeSortKey(c) : ''));
+    var style = styleFor(r.tileStyle) ? r.tileStyle : auto;
+    if (c && c.homeroom) return { style: style, title: 'Homeroom', teacher: B.teacherName || '', mode: 'None', period: '', days: '', time: '' };
+    return { style: style, title: c ? c.title : r.code, teacher: B.teacherName || '', mode: live ? 'Live' : 'On-Demand',
+      period: live ? (r.section || '') : '', days: B.tileDays || '', time: B.tileTime || '' };
+  }
+  function runBatchTiles() {
+    if (batchBusy) return;
+    var list = B.rows.filter(function (r) { return r.tileOn; });
+    if (!list.length) { batchStatus(B.rows.length ? 'No row includes a course tile.' : 'Add a course first.', 'err'); return; }
+    batchBusy = true; renderBatchStates();
+    var zip = new JSZip(), used = {}, i = 0;
+    function next() {
+      if (i >= list.length) return Promise.resolve();
+      var d = batchTile(list[i++]), canvas = document.createElement('canvas');
+      batchStatus('Drawing tile ' + i + ' of ' + list.length + '\u2026');
+      return Promise.all([tileBg(styleFor(d.style)), tileFonts()]).then(function (x) { drawTile(canvas, d, x[0]); return tilePng(canvas, false); })
+        .then(function (blob) {
+          var name = tileFilename(d), n = 2, base = name.replace(/\.png$/, '');
+          while (used[name]) name = base + '_' + (n++) + '.png';
+          used[name] = 1; zip.file(name, blob);
+        }).then(next);
+    }
+    next().then(function () { return zip.generateAsync({ type: 'blob' }); }).then(function (blob) {
+      window.__lastTilesZip = blob;
+      saveBlob(blob, (slug(B.teacherName) || 'teacher') + '-course-tiles.zip');
+      batchStatus('Done. ' + list.length + ' tile' + (list.length === 1 ? '' : 's') + ' in one zip.', 'ok');
+    }, function (e) { batchStatus('Tiles failed: ' + (e && e.message || e), 'err'); })
+      .then(function () { batchBusy = false; renderBatchStates(); });
+  }
   function batchStatus(msg, cls) { var el = $('b-status'); if (el) { el.textContent = msg; el.className = 'status ' + (cls || ''); } }
   var STATE_LABEL = { wait: 'Waiting', run: 'Building', done: 'Downloaded', err: 'Failed' };
   function renderBatchStates() {
@@ -8803,7 +8847,7 @@
       var el = document.querySelector('.brow[data-id="' + r.id + '"] .bst');
       if (el) { el.className = 'bst ' + (r.state || ''); el.textContent = r.state ? STATE_LABEL[r.state] + (r.state === 'done' && r.file ? ': ' + r.file : '') + (r.err ? ': ' + r.err : '') : ''; }
     });
-    $('b-go').disabled = batchBusy; $('b-retry').hidden = batchBusy || !B.rows.some(function (r) { return r.state === 'err'; });
+    $('b-go').disabled = batchBusy; if ($('b-tilesgo')) $('b-tilesgo').disabled = batchBusy; $('b-retry').hidden = batchBusy || !B.rows.some(function (r) { return r.state === 'err'; });
     $('b-stop').hidden = !batchBusy;
   }
 
@@ -8921,6 +8965,19 @@
       renderBatchFinder();
     });
     $('b-go').addEventListener('click', function () { runBatch(false); });
+    $('b-tileStyle').innerHTML = '<option value="-">As set on each row</option>' + tileOptions('-');
+    $('b-tileDays').value = B.tileDays || ''; $('b-tileTime').value = B.tileTime || '';
+    $('b-tileDays').addEventListener('input', function () { B.tileDays = this.value; saveBatch(); });
+    $('b-tileTime').addEventListener('input', function () { B.tileTime = this.value; saveBatch(); });
+    $('b-tileOn').addEventListener('change', function () {
+      if (this.value) { var on = this.value === '1'; B.rows.forEach(function (r) { r.tileOn = on; }); saveBatch(); renderBatch(); }
+      this.value = '';
+    });
+    $('b-tileStyle').addEventListener('change', function () {
+      if (this.value !== '-') { var v = this.value; B.rows.forEach(function (r) { r.tileStyle = v; }); saveBatch(); renderBatch(); }
+      this.value = '-';
+    });
+    $('b-tilesgo').addEventListener('click', runBatchTiles);
     $('b-retry').addEventListener('click', function () { runBatch(true); });
     $('b-stop').addEventListener('click', function () { batchStop = true; batchStatus('Stopping after the current file…'); });
     $('b-clear').addEventListener('click', function () {
