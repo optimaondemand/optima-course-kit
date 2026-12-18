@@ -313,6 +313,9 @@
   .batchwrap .bhead { display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; }
   .batchwrap h2 small { font-weight:500; color:var(--muted, #5b6478); font-size:15px; }
   .bdates { display:flex; gap:12px; flex-wrap:wrap; }
+  .bparts { display:flex; gap:14px; flex-wrap:wrap; align-items:center; margin:16px 0 0; padding-top:14px; border-top:1px solid #D0D9E8; }
+  .bparts .bplabel { font-size:14px; font-weight:600; }
+  .bparts label.inc { margin:0; }
   label.bd { display:flex; flex-direction:column; font-size:14px; margin:0; }
   label.bd input { width:auto; }
   .bresults { display:flex; flex-direction:column; gap:4px; margin:6px 0 14px; }
@@ -1258,12 +1261,18 @@
         <label class="bd">Days<input type="text" id="b-tileDays" placeholder="Mon &amp; Wed"></label>
         <label class="bd">Time<input type="text" id="b-tileTime" placeholder="10:00&ndash;10:50 AM ET"></label>
       </div>
-      <div class="actions"><button type="button" class="alt" id="b-tilesgo">Download tiles only</button></div>
     </div>
     <div class="step">
       <h2><span class="n">5</span> Download</h2>
       <div class="hint">One .imscc file per row, downloaded as each is built. Import each file into its own Canvas course shell.</div>
       <div class="actions"><button type="button" id="b-go">Build and download all</button><button type="button" class="alt" id="b-retry" hidden>Retry failed</button><button type="button" class="alt" id="b-stop" hidden>Stop</button><button type="button" class="alt" id="b-clear">Remove all courses</button></div>
+      <div class="bparts" id="b-parts">
+        <span class="bplabel">Files only, for courses already in Canvas:</span>
+        <label class="inc"><input type="checkbox" data-part="tile"><span>Course tile</span></label>
+        <label class="inc"><input type="checkbox" data-part="syllabus"><span>Syllabus</span></label>
+        <label class="inc"><input type="checkbox" data-part="home"><span>Home page</span></label>
+        <button type="button" class="alt" id="b-partsgo">Download selected files</button>
+      </div>
       <div class="status" id="b-status"></div>
     </div>
   </section>
@@ -8623,7 +8632,7 @@
   var batchRun = false, batchStop = false, batchBusy = false;
   var B = loadBatch();
   function loadBatch() {
-    var d = { teacherName: '', teacherTitle: '', teacherEmail: '', meeting: '', studyHall: '', mode: 'On-Demand', tileDays: '', tileTime: '', dates: { unlock_at: '', due_at: '', lock_at: '' }, rows: [], seq: 0 };
+    var d = { teacherName: '', teacherTitle: '', teacherEmail: '', meeting: '', studyHall: '', mode: 'On-Demand', tileDays: '', tileTime: '', parts: { tile: true, syllabus: true, home: true }, dates: { unlock_at: '', due_at: '', lock_at: '' }, rows: [], seq: 0 };
     try { var s = JSON.parse(localStorage.getItem(BATCH_STORE) || 'null'); if (s && s.rows) { Object.keys(d).forEach(function (k) { if (s[k] === undefined) s[k] = d[k]; }); s.rows.forEach(function (r) { if (r.byModule === undefined) r.byModule = true; }); return s; } } catch (e) { /* ignore */ }
     var p = loadProfile(); PROFILE_FIELDS.forEach(function (f) { if (p[f] && d[f] !== undefined) d[f] = p[f]; });
     return d;
@@ -8729,6 +8738,15 @@
 
   // Build one row: the same steps the journey takes for a module pick with a home page.
   function buildBatchRow(r, name) {
+    return prepBatchRow(r).then(function () { return patchedKit('blob'); }).then(function (res) {
+      saveBlob(res.data, name);
+      delete kitZipCache[kit.id];
+      if (kit.mix) { delete kit._buf; delete mixCache[kit.id]; }
+      return res;
+    });
+  }
+  // Sets course, kit and home exactly as the row asks, ready for a file to be made.
+  function prepBatchRow(r) {
     var c = courseByCode(r.code);
     if (!c) return Promise.reject(new Error('this course is no longer in the catalog'));
     return loadCourseKits(c).then(function () {
@@ -8767,12 +8785,7 @@
           var md = r.byModule && r.modDates && r.modDates[u.key];
           if (md && (md.unlock_at || md.due_at || md.lock_at)) u.mods.forEach(function (m) { applyBatch(m.id, md); });
         });
-        return patchedKit('blob');
-      }).then(function (res) {
-        saveBlob(res.data, name);
-        delete kitZipCache[kit.id];
-        if (kit.mix) { delete kit._buf; delete mixCache[kit.id]; }
-        return res;
+        home.courseUrl = r.courseUrl || '';
       });
     });
   }
@@ -8807,38 +8820,44 @@
       batchStatus((batchStop ? 'Stopped. ' : 'Done. ') + ok + ' file' + (ok === 1 ? '' : 's') + ' downloaded' + (bad ? ', ' + bad + ' failed (marked below)' : '') + '.', bad ? 'err' : 'ok');
     });
   }
-  // Tiles only: the same tile each row would bake into its file, as PNGs in one zip.
-  function batchTile(r) {
-    var c = courseByCode(r.code), live = B.mode === 'Live';
-    var auto = styleKey(tileStyleForSubject(c ? c.subject : '', c ? gradeSortKey(c) : ''));
-    var style = styleFor(r.tileStyle) ? r.tileStyle : auto;
-    if (c && c.homeroom) return { style: style, title: 'Homeroom', teacher: B.teacherName || '', mode: 'None', period: '', days: '', time: '' };
-    return { style: style, title: c ? c.title : r.code, teacher: B.teacherName || '', mode: live ? 'Live' : 'On-Demand',
-      period: live ? (r.section || '') : '', days: B.tileDays || '', time: B.tileTime || '' };
-  }
-  function runBatchTiles() {
+  // Files only: any of tile, syllabus and home page for every row, in one zip with a
+  // folder per row. Made from the same state the row's course file would carry.
+  function runBatchParts() {
     if (batchBusy) return;
-    var list = B.rows.filter(function (r) { return r.tileOn; });
-    if (!list.length) { batchStatus(B.rows.length ? 'No row includes a course tile.' : 'Add a course first.', 'err'); return; }
+    var P = B.parts || {}, want = ['tile', 'syllabus', 'home'].filter(function (k) { return P[k]; });
+    if (!B.rows.length) { batchStatus('Add a course first.', 'err'); return; }
+    if (!want.length) { batchStatus('Tick at least one: course tile, syllabus or home page.', 'err'); return; }
+    var snap = { course: course, kit: kit, home: home };
     batchBusy = true; renderBatchStates();
-    var zip = new JSZip(), used = {}, i = 0;
+    var zip = new JSZip(), usedDir = {}, i = 0, ok = 0, bad = 0, list = B.rows.slice();
     function next() {
       if (i >= list.length) return Promise.resolve();
-      var d = batchTile(list[i++]), canvas = document.createElement('canvas');
-      batchStatus('Drawing tile ' + i + ' of ' + list.length + '\u2026');
-      return Promise.all([tileBg(styleFor(d.style)), tileFonts()]).then(function (x) { drawTile(canvas, d, x[0]); return tilePng(canvas, false); })
-        .then(function (blob) {
-          var name = tileFilename(d), n = 2, base = name.replace(/\.png$/, '');
-          while (used[name]) name = base + '_' + (n++) + '.png';
-          used[name] = 1; zip.file(name, blob);
-        }).then(next);
+      var r = list[i++], c = courseByCode(r.code);
+      var dir = [slug(c ? c.title : r.code), slug(r.section)].filter(Boolean).join('-') || 'course', n = 2, d0 = dir;
+      while (usedDir[dir]) dir = d0 + '-' + (n++);
+      usedDir[dir] = 1;
+      batchStatus('Making files ' + i + ' of ' + list.length + ': ' + (c ? c.title : r.code) + (r.section ? ' (' + r.section + ')' : ''));
+      r.state = 'run'; renderBatchStates();
+      return prepBatchRow(r).then(function () {
+        var names = piecesNames(), f = zip.folder(dir);
+        if (P.home) f.file(names.home, buildHome(course, kit, home, { standalone: true, base: canvasCourseBase(home.courseUrl) }));
+        if (P.syllabus && !course.homeroom) f.file(names.syllabus, syllabusHtml());
+        if (!P.tile) return;
+        var canvas = document.createElement('canvas');
+        return drawKitTile(canvas).then(function () { return tilePng(canvas, false); }).then(function (png) { f.file(names.tile, png); });
+      }).then(function () { r.state = 'done'; ok++; }, function (e) { r.state = 'err'; r.err = String(e && e.message || e); bad++; })
+        .then(function () { batchRun = false; renderBatchStates(); }).then(next);
     }
-    next().then(function () { return zip.generateAsync({ type: 'blob' }); }).then(function (blob) {
-      window.__lastTilesZip = blob;
-      saveBlob(blob, (slug(B.teacherName) || 'teacher') + '-course-tiles.zip');
-      batchStatus('Done. ' + list.length + ' tile' + (list.length === 1 ? '' : 's') + ' in one zip.', 'ok');
-    }, function (e) { batchStatus('Tiles failed: ' + (e && e.message || e), 'err'); })
-      .then(function () { batchBusy = false; renderBatchStates(); });
+    next().then(function () { return ok ? zip.generateAsync({ type: 'blob' }) : null; }).then(function (blob) {
+      batchRun = false; batchBusy = false;
+      course = snap.course; home = snap.home; kit = null;
+      var back = snap.kit ? selectKit(snap.kit) : Promise.resolve();
+      return back.catch(function () {}).then(function () { return blob; });
+    }).then(function (blob) {
+      if (blob) { window.__lastPartsZip = blob; saveBlob(blob, (slug(B.teacherName) || 'teacher') + '-' + want.join('-') + '.zip'); }
+      saveBatch(); renderBatch();
+      batchStatus((ok ? 'Done. Files for ' + ok + ' course' + (ok === 1 ? '' : 's') + ' in one zip' : 'No files made') + (bad ? ', ' + bad + ' failed (marked below)' : '') + '.', bad ? 'err' : 'ok');
+    });
   }
   function batchStatus(msg, cls) { var el = $('b-status'); if (el) { el.textContent = msg; el.className = 'status ' + (cls || ''); } }
   var STATE_LABEL = { wait: 'Waiting', run: 'Building', done: 'Downloaded', err: 'Failed' };
@@ -8847,7 +8866,7 @@
       var el = document.querySelector('.brow[data-id="' + r.id + '"] .bst');
       if (el) { el.className = 'bst ' + (r.state || ''); el.textContent = r.state ? STATE_LABEL[r.state] + (r.state === 'done' && r.file ? ': ' + r.file : '') + (r.err ? ': ' + r.err : '') : ''; }
     });
-    $('b-go').disabled = batchBusy; if ($('b-tilesgo')) $('b-tilesgo').disabled = batchBusy; $('b-retry').hidden = batchBusy || !B.rows.some(function (r) { return r.state === 'err'; });
+    $('b-go').disabled = batchBusy; if ($('b-partsgo')) $('b-partsgo').disabled = batchBusy; $('b-retry').hidden = batchBusy || !B.rows.some(function (r) { return r.state === 'err'; });
     $('b-stop').hidden = !batchBusy;
   }
 
@@ -8903,6 +8922,7 @@
     return '<div class="brow" data-id="' + r.id + '">' +
       '<div class="bh"><div class="bt"><b>' + escHtml(c.title) + '</b> <small>' + escHtml(c.code) + '</small></div>' +
       '<label class="bsec">Section <input type="text" data-f="section" value="' + escHtml(r.section) + '" placeholder="optional"></label>' +
+      '<label class="bsec">Canvas course link <input type="text" data-f="courseUrl" value="' + escHtml(r.courseUrl || '') + '" placeholder="optional, for home page links"></label>' +
       '<span class="bst ' + (r.state || '') + '"></span>' +
       '<span class="bbtn"><button type="button" class="sm alt" data-act="sec"' + (batchFull() ? ' disabled title="The batch holds ' + BATCH_MAX + ' files"' : '') + '>Add sections</button><button type="button" class="sm alt" data-act="rm">Remove</button></span></div>' +
       '<div class="bg">' +
@@ -8977,7 +8997,12 @@
       if (this.value !== '-') { var v = this.value; B.rows.forEach(function (r) { r.tileStyle = v; }); saveBatch(); renderBatch(); }
       this.value = '-';
     });
-    $('b-tilesgo').addEventListener('click', runBatchTiles);
+    $('b-parts').querySelectorAll('[data-part]').forEach(function (cb) {
+      var P = B.parts || (B.parts = { tile: true, syllabus: true, home: true });
+      cb.checked = !!P[cb.dataset.part];
+      cb.addEventListener('change', function () { B.parts[cb.dataset.part] = cb.checked; saveBatch(); });
+    });
+    $('b-partsgo').addEventListener('click', runBatchParts);
     $('b-retry').addEventListener('click', function () { runBatch(true); });
     $('b-stop').addEventListener('click', function () { batchStop = true; batchStatus('Stopping after the current file…'); });
     $('b-clear').addEventListener('click', function () {
@@ -9007,6 +9032,7 @@
         var key = t.closest('.bmd').dataset.mod; r.modDates = r.modDates || {}; (r.modDates[key] = r.modDates[key] || {})[t.dataset.md] = t.value; saveBatch(); return;
       } else if (t.dataset.rd) { r.dates[t.dataset.rd] = t.value; saveBatch(); return;
       } else if (t.dataset.f === 'section') { r.section = t.value; saveBatch(); return;
+      } else if (t.dataset.f === 'courseUrl') { r.courseUrl = t.value.trim(); saveBatch(); return;
       } else if (t.type === 'checkbox') r[t.dataset.f] = t.checked;
       else r[t.dataset.f] = t.value;
       saveBatch(); renderBatch();
