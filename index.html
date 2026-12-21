@@ -165,6 +165,14 @@
   .dates-top { display:flex; flex-wrap:wrap; align-items:flex-end; gap:12px; justify-content:space-between; }
   .dates-top label { margin:0; }
   .dates-top input[type=date] { display:block; margin-top:4px; }
+  .cal-box { flex-basis:100%; border:1px dashed var(--line); border-radius:10px; padding:10px 12px; margin:10px 0; background:#fff; }
+  .cal-h { font-weight:600; font-size:13.5px; margin-bottom:8px; color:var(--ink); }
+  .cal-h span { font-weight:400; color:var(--mute); }
+  .cal-days, .cal-off { display:flex; flex-wrap:wrap; gap:8px 14px; align-items:flex-end; margin-bottom:8px; font-size:13px; color:var(--ink); }
+  .cal-box label { margin:0; }
+  .cal-box label.inl, .rv-edit .cal-box label.inl { display:inline-flex; flex-direction:row; align-items:center; gap:5px; font-size:13px; color:var(--ink); }
+  .cal-off label, .rv-edit .cal-off label { display:flex; flex-direction:column; gap:4px; font-size:12.5px; color:var(--mute); }
+  .cal-box .hint { margin:8px 0 0; }
   table.sched input[type=datetime-local], table.sched input[type=number], table.sched input[type=text] { font-size:13px; padding:5px 7px; min-width:150px; }
   table.sched select { font-size:13px; padding:5px 7px; }
   table.sched tbody tr:not(.modrow):not(.wkrow) td:first-child { min-width:200px; max-width:260px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -1071,7 +1079,7 @@
     <section class="screen" data-screen="q-dates" hidden>
       <h2 class="q">Dates</h2>
       <div class="tiles two yn">
-        <button type="button" class="tile big" data-q="dates" data-v="1"><span class="tt">Set open, due and close dates</span><span class="ts">Pick a course start date and every graded item gets a proposed due date you can edit, one at a time or by module.</span></button>
+        <button type="button" class="tile big" data-q="dates" data-v="1"><span class="tt">Set open, due and close dates</span><span class="ts">Pick a course start date and every graded item gets a suggested due date. Change any of them, one at a time or by module.</span></button>
         <button type="button" class="tile big" data-q="dates" data-v="0"><span class="tt">Skip this step</span><span class="ts">Import without dates and set them in Canvas later.</span></button>
       </div>
     </section>
@@ -1430,7 +1438,7 @@
              studyHall: '', blurb: '', house: '', tagline: '', links: [],
              theme: '', modStyle: 'journey', courseUrl: '',
              tileOn: false, tileStyle: '', tilePeriod: null, tileDays: '', tileTime: '',
-             modules: [], courseStart: '', dates: {}, itemOverrides: {}, moduleOverrides: {}, removed: {}, groups: null, weighted: null, coreQ: [] };
+             modules: [], courseStart: '', daysOff: [], schoolDays: [1, 2, 3, 4, 5], dates: {}, itemOverrides: {}, moduleOverrides: {}, removed: {}, groups: null, weighted: null, coreQ: [] };
   }
   function exampleHome() {
     var h = blankHome();
@@ -3823,9 +3831,91 @@
     kit.graded_items.forEach(function (it) {
       if (it.week == null) return;
       var rec = home.dates[it.id] || (home.dates[it.id] = {});
-      if (!rec.due_at) rec.due_at = addDaysUTC(home.courseStart, 7 * it.week - 1) + 'T23:59';
+      if (!rec.due_at) rec.due_at = dueForWeek(home.courseStart, it.week) + 'T23:59';
     });
   }
+
+  // ------------------------------------------------------------ school calendar
+  // Optional: days off (single days or ranges) and the weekdays the class meets. With
+  // neither set, week N is due start + 7N - 1, exactly as before. With a calendar, kit
+  // week numbers are TEACHING weeks: week N is due on the (N x school days a week)th school
+  // day from the start, so short weeks and breaks push later weeks back.
+  var CAL_WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  function schoolDaySet() { return home.schoolDays && home.schoolDays.length ? home.schoolDays : [1, 2, 3, 4, 5]; }
+  function calOffs() { return (home.daysOff || []).filter(function (r) { return r && r.from; }); }
+  function calOn() { return calOffs().length > 0 || schoolDaySet().join() !== '1,2,3,4,5'; }
+  function isDayOff(iso) {
+    return calOffs().some(function (r) { var to = r.to && r.to >= r.from ? r.to : r.from; return iso >= r.from && iso <= to; });
+  }
+  function isSchoolDay(iso) { return schoolDaySet().indexOf(new Date(iso + 'T12:00:00Z').getUTCDay()) >= 0 && !isDayOff(iso); }
+  function dueForWeek(start, week) {
+    if (!calOn() || !(week > 0)) return addDaysUTC(start, 7 * week - 1);
+    var need = week * schoolDaySet().length, d = start, n = 0;
+    for (var guard = 0; guard < 4000; guard++) {
+      if (isSchoolDay(d) && ++n >= need) return d;
+      d = addDaysUTC(d, 1);
+    }
+    return addDaysUTC(start, 7 * week - 1);
+  }
+  // Change the start date or calendar: dates proposed from the old settings move, dates
+  // the teacher typed stay.
+  function reproposeDates(change) {
+    var start = home.courseStart, was = {};
+    ((kit && kit.graded_items) || []).forEach(function (it) { if (it.week != null && start) was[it.id] = dueForWeek(start, it.week) + 'T23:59'; });
+    change();
+    ((kit && kit.graded_items) || []).forEach(function (it) { var rec = home.dates[it.id]; if (rec && was[it.id] && rec.due_at === was[it.id]) delete rec.due_at; });
+    proposeDates(); save();
+  }
+  function calDay(iso) { return new Date(iso + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' }); }
+  function calHtml() {
+    var days = schoolDaySet(), offs = home.daysOff || [];
+    var h = '<div class="cal-box"><div class="cal-h">School calendar <span>(optional)</span></div>' +
+      '<div class="cal-days"><span>Class meets:</span>' + [1, 2, 3, 4, 5].map(function (d) {
+        return '<label class="inl"><input type="checkbox" data-cal-day="' + d + '"' + (days.indexOf(d) >= 0 ? ' checked' : '') + '> ' + CAL_WD[d] + '</label>';
+      }).join('') + '</div>';
+    offs.forEach(function (r, i) {
+      h += '<div class="cal-off"><label>Day off, or first day of a break<input type="date" data-cal-from="' + i + '" value="' + escHtml(r.from || '') + '"></label>' +
+        '<label>Last day of the break<input type="date" data-cal-to="' + i + '" value="' + escHtml(r.to || '') + '"></label>' +
+        '<button type="button" class="sm alt" data-cal-del="' + i + '">Remove</button></div>';
+    });
+    h += '<button type="button" class="sm alt" data-cal-add="1">+ Add a day off or break</button>';
+    if (calOn()) {
+      var wks = ((kit && kit.graded_items) || []).map(function (it) { return it.week; }).filter(function (w) { return w > 0; });
+      var last = wks.length ? Math.max.apply(null, wks) : 0;
+      h += '<div class="hint">Each week of the course has ' + days.length + ' lesson day' + (days.length === 1 ? '' : 's') + '. Each item\u2019s suggested due date is the day of its week\u2019s last lesson, counted from the first day of the course and skipping days off, so short weeks and breaks push later weeks back.' +
+        (home.courseStart && last ? ' Suggested: Week 1 due ' + calDay(dueForWeek(home.courseStart, 1)) + '; the last week, Week ' + last + ', due ' + calDay(dueForWeek(home.courseStart, last)) + '.' : '') + '</div>';
+    } else {
+      h += '<div class="hint">Add holidays and breaks, or untick a day your class does not meet, and due dates skip them. With nothing here, each week is due 7 days after the one before.</div>';
+    }
+    return h + '</div>';
+  }
+  function calRepaint() {
+    if ($('dates-panel')) renderDates();
+    if ($('rv-cards')) rvPaint(['cards', 'editor', 'map']);
+  }
+  document.addEventListener('change', function (e) {
+    var t = e.target, ds = t.dataset || {}; if (!kit) return;
+    if (ds.calDay != null) {
+      var d = +ds.calDay, on = t.checked;
+      if (!on && schoolDaySet().length === 1) { t.checked = true; return; }
+      reproposeDates(function () {
+        var set = schoolDaySet().filter(function (x) { return x !== d; });
+        if (on) set.push(d);
+        home.schoolDays = set.sort();
+      });
+      calRepaint();
+    } else if (ds.calFrom != null || ds.calTo != null) {
+      var i = +(ds.calFrom != null ? ds.calFrom : ds.calTo), f = ds.calFrom != null ? 'from' : 'to';
+      reproposeDates(function () { if (!home.daysOff) home.daysOff = []; if (home.daysOff[i]) home.daysOff[i][f] = t.value; });
+      calRepaint();
+    }
+  });
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest && e.target.closest('[data-cal-add],[data-cal-del]'); if (!t || !kit) return;
+    if (t.dataset.calAdd) { if (!home.daysOff) home.daysOff = []; home.daysOff.push({ from: '', to: '' }); save(); }
+    else { var i = +t.dataset.calDel; reproposeDates(function () { home.daysOff.splice(i, 1); }); }
+    calRepaint();
+  });
 
   // ------------------------------------------------------------ dates panel
   function renderDates() {
@@ -3841,6 +3931,8 @@
     if (hasDates) {
       out.push('<div class="dates-top"><label>Course start date<input type="date" id="course-start" value="' + escHtml(home.courseStart || '') + '"></label>' +
         '<button type="button" class="sm alt" id="dates-clear">Clear all dates</button></div>');
+      out.push(calHtml());
+      out.push('<div class="hint h-dates"><b>These are suggested due dates</b>, set by each item\u2019s week in the course. Change any date to suit your class: dates you type stay as you set them.</div>');
       out.push('<div class="hint h-dates">Opens 12:00 AM. Due and Closes 11:59 PM. Your local time. A blank batch field leaves those dates alone.</div>');
       out.push(batchRow('all', 'Whole course', 'Apply to all'));
     } else {
@@ -7120,13 +7212,7 @@
   function rvHasWeeks() { return rvItems().some(function (it) { return it.week != null; }); }
   // A new start date moves the dates proposed from the old one; dates the teacher typed stay.
   function rvSetStart(val) {
-    var old = home.courseStart;
-    (kit.graded_items || []).forEach(function (it) {
-      var rec = home.dates[it.id];
-      if (it.week == null || !rec || !old) return;
-      if (rec.due_at === addDaysUTC(old, 7 * it.week - 1) + 'T23:59') delete rec.due_at;
-    });
-    home.courseStart = val; proposeDates(); save();
+    reproposeDates(function () { home.courseStart = val; });
   }
   function rvModuleHasDates(mid) {
     return rvItems().some(function (it) { return it.module === mid && RV_FIELDS.some(function (f) { return !!effLocal(it, f); }); });
@@ -7166,7 +7252,7 @@
     var cards = [
       { k: 'dates', t: 'Dates', v: dues.length ? dues.length + ' of ' + items.length + ' items have due dates' : 'No dates set',
         s: dues.length ? rvFmt(dues[0]) + ' – ' + rvFmt(dues[dues.length - 1]) + (home.courseStart ? ' · course starts ' + rvDay(home.courseStart) : '')
-          : (rvHasWeeks() ? 'Pick a start date and each item gets a due date for its week.' : 'Students see no due dates until you add them, here or in Canvas.') },
+          : (rvHasWeeks() ? 'Pick a start date and each item gets a suggested due date for its week.' : 'Students see no due dates until you add them, here or in Canvas.') },
       { k: 'publish', t: 'Publishing', v: pubMods + ' of ' + mods.length + ' modules published',
         s: pubItems + ' of ' + items.length + ' items visible to students' + (removed ? ' · ' + removed + ' removed from this file' : '') },
       { k: 'grades', t: 'Gradebook', v: gv, s: gs, warn: gwarn }
@@ -7204,13 +7290,13 @@
     if (RV.mode === 'dates') {
       var hasWeeks = rvHasWeeks();
       return '<div class="rv-edit">' +
-        (hasWeeks ? '<label for="rv-start">First day of the course<input type="date" id="rv-start" value="' + escHtml(home.courseStart || '') + '"></label>' : '') +
+        (hasWeeks ? '<label for="rv-start">First day of the course<input type="date" id="rv-start" value="' + escHtml(home.courseStart || '') + '"></label>' + calHtml() : '') +
         '<label class="inl"><input type="checkbox" id="rv-oc"' + (RV.oc ? ' checked' : '') + '> Also set open and close dates</label>' +
         (rvItems().some(function (it) { return RV_FIELDS.some(function (f) { return !!effLocal(it, f); }); })
           ? '<span class="inl" style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--mute)">Move every date ' + rvWeekBtns('data-rv-shift="all"') + '</span>' : '') +
         '<button type="button" class="sm alt" data-rv-act="clear-dates">Clear all dates</button>' +
         rvCloseAll() +
-        (hasWeeks ? '<div class="hint">Each item is due on the last day of its week, counted from this date. Click a date in the course map to change just that item, or move a whole module a week at a time.</div>'
+        (hasWeeks ? '<div class="hint"><b>These are suggested due dates:</b> each item is due at the end of its week, counted from this date' + (calOn() ? ' and your school calendar' : '') + '. Change any of them to suit your class: click a date in the course map to change just that item, or move a whole module a week at a time. Dates you type stay as you set them.</div>'
           : '<div class="hint warn">This course has no week numbers yet, so a start date cannot place its items. Use <b>Schedule this module</b> in the course map to space out a module’s due dates, or click one date to set just that item.</div>') +
         '<div class="hint">Times are set for you: items open at 12:00 AM and are due and close at 11:59 PM on the day you pick, your local time.</div>' +
         '</div>';
