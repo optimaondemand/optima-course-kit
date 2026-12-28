@@ -6219,6 +6219,7 @@
       panel.className = J.screen === 'dates' ? 'mode-dates' : 'mode-publish';
     } else { $('step4').hidden = true; panel.className = ''; }
     if (J.screen === 'welcome') renderGreeting();
+    if (J.screen === 'mode') renderModeTiles();
     if (J.screen === 'grade') renderGradeTiles();
     if (J.screen === 'subject') renderSubjectTiles();
     if (J.screen === 'course') renderCourseTiles();
@@ -6239,6 +6240,15 @@
     else if (!ITEM_PANE[J.screen] && J.screen !== 'review' && previewItemId && previewItemId !== '__syllabus__') leaveItemPreview();
     if (ITEM_PANE[J.screen]) $('preview-home').hidden = true;
     if (J.screen === 'tile') renderTilePanel();
+  }
+  // The download-only path (welcome: "Preview a course in the course catalogue") never
+  // configures: after the module list it goes straight to the download. Its second tile and
+  // its "another course" button say so, instead of promising a configuration that is skipped.
+  function renderModeTiles() {
+    var fetchOnly = J.path === 'fetch', t = document.querySelector('#t-mode .tile[data-mode="configure"]');
+    document.querySelector('.screen[data-screen="mode"] h2.q').textContent = fetchOnly ? 'Preview or download' : 'Preview or configure';
+    t.querySelector('.tt').textContent = fetchOnly ? 'Download the course file' : 'Configure for Canvas';
+    t.querySelector('.ts').textContent = fetchOnly ? 'One file, exactly as the curriculum team built it, with no changes.' : 'Set it up for one section and download a single file to import.';
   }
   // Which course is being configured, on every screen after the course is chosen.
   function renderCourseNote() {
@@ -6854,6 +6864,7 @@
     renderSyllabusWarn();
     ['dl-pieces', 'copy-syl'].forEach(function (id) { $(id).hidden = !pieces; $(id).disabled = !(course && kit); });
     $('j-customize-instead').hidden = true;
+    $('j-another').textContent = 'Configure another course';
     if (pieces) {
       ['dl', 'dl-plain', 'pdf', 'vrpack'].forEach(function (id) { $(id).hidden = true; });
       $('copy').hidden = false; $('copy').textContent = 'Copy home page HTML';
@@ -6899,6 +6910,7 @@
     if (kit && kit.upload) $('j-generate-hint').textContent = 'One file with your own course in it. ' + (uploadWantsHome() ? 'An Optima home page is set as the front page (your old home page stays as a page). ' : 'Your home page stays as it is. ') + (uploadWantsSyllabus() ? 'Your syllabus fills the Syllabus page.' : 'Your Syllabus page stays as it is.');
     $('dl-plain').textContent = fetchOnly ? 'Download the course file (.imscc)' : 'Original kit, no customization';
     $('j-customize-instead').hidden = !fetchOnly;
+    $('j-another').textContent = fetchOnly ? 'Download another course' : 'Configure another course';
     var chips = [];
     if (course) chips.push('<span class="chipx"><b>' + escHtml(course.title) + '</b> ' + escHtml(course.code) + '</span>');
     if (kit) chips.push('<span class="chipx">' + escHtml(scopeLabel()) + '</span>');
