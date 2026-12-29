@@ -799,7 +799,7 @@
         <div class="hint">It opens in a new tab. Press <b>Save as PDF</b> there (or Ctrl+P) and choose <i>Save as PDF</i> as the destination. A whole semester runs to several hundred pages and can take a minute to prepare; one module is quicker.</div>
         <div class="status" id="print-status"></div>
       </div>
-      <div class="actions"><button type="button" id="j-preview-configure">Configure it for Canvas</button><button type="button" class="alt" id="j-preview-another">Pick another course</button></div>
+      <div class="actions"><button type="button" id="j-preview-configure">Configure it for Canvas</button><button type="button" class="alt" id="j-preview-download" hidden>Download the course file</button><button type="button" class="alt" id="j-preview-another">Pick another course</button></div>
     </section>
 
     <section class="screen" data-screen="details" hidden>
@@ -6219,13 +6219,12 @@
       panel.className = J.screen === 'dates' ? 'mode-dates' : 'mode-publish';
     } else { $('step4').hidden = true; panel.className = ''; }
     if (J.screen === 'welcome') renderGreeting();
-    if (J.screen === 'mode') renderModeTiles();
     if (J.screen === 'grade') renderGradeTiles();
     if (J.screen === 'subject') renderSubjectTiles();
     if (J.screen === 'course') renderCourseTiles();
     if (J.screen === 'part') renderKits();
     if (J.screen === 'modules') renderModuleTiles();
-    if (J.screen === 'preview') { renderContentsPreview(); renderVrCards(); }
+    if (J.screen === 'preview') { renderContentsPreview(); renderVrCards(); $('j-preview-download').hidden = J.path !== 'fetch'; }
     if (J.screen === 'publish') renderVrCards('j-vrcards-pub');
     if (J.screen === 'generate') renderGenerate();
     if (J.screen === 'upload') renderUpload();
@@ -6240,15 +6239,6 @@
     else if (!ITEM_PANE[J.screen] && J.screen !== 'review' && previewItemId && previewItemId !== '__syllabus__') leaveItemPreview();
     if (ITEM_PANE[J.screen]) $('preview-home').hidden = true;
     if (J.screen === 'tile') renderTilePanel();
-  }
-  // The download-only path (welcome: "Preview a course in the course catalogue") never
-  // configures: after the module list it goes straight to the download. Its second tile and
-  // its "another course" button say so, instead of promising a configuration that is skipped.
-  function renderModeTiles() {
-    var fetchOnly = J.path === 'fetch', t = document.querySelector('#t-mode .tile[data-mode="configure"]');
-    document.querySelector('.screen[data-screen="mode"] h2.q').textContent = fetchOnly ? 'Preview or download' : 'Preview or configure';
-    t.querySelector('.tt').textContent = fetchOnly ? 'Download the course file' : 'Configure for Canvas';
-    t.querySelector('.ts').textContent = fetchOnly ? 'One file, exactly as the curriculum team built it, with no changes.' : 'Set it up for one section and download a single file to import.';
   }
   // Which course is being configured, on every screen after the course is chosen.
   function renderCourseNote() {
@@ -7591,10 +7581,17 @@
     $('j-restart').addEventListener('click', function () { startOver('welcome'); });
     $('home-link').addEventListener('click', function () { setTab('kit'); go('welcome'); });
     $('t-mode').querySelectorAll('.tile').forEach(function (b) {
-      b.addEventListener('click', function () { J.mode = this.dataset.mode; saveJourney(); go(nextScreen('mode')); });
+      b.addEventListener('click', function () {
+        J.mode = this.dataset.mode;
+        // Configure for Canvas always opens the configuration steps, also for a teacher who
+        // started on the download-only path (that path used to jump to the download here).
+        if (J.mode === 'configure' && J.path === 'fetch') J.path = 'customize';
+        saveJourney(); go(nextScreen('mode'));
+      });
     });
     $('j-modules-go').addEventListener('click', function () { chooseModules(); });
     $('j-preview-configure').addEventListener('click', function () { if (!uploadPath()) J.path = 'customize'; var nx = nextScreen('preview'); J.mode = 'configure'; saveJourney(); go(nx); });
+    $('j-preview-download').addEventListener('click', function () { go('generate'); });
     $('j-preview-another').addEventListener('click', function () { startOver('grade'); });
     document.querySelectorAll('.tiles.yn .tile').forEach(function (b) {
       b.addEventListener('click', function () {
