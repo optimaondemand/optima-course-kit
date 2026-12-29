@@ -6127,6 +6127,8 @@
     // The semester screen is retired: no path passes through it.
     if (s === 'part') s = course ? (j.path === 'pieces' ? 'course' : 'modules') : 'welcome';
     if (NEEDS_COURSE[s] && !course) s = 'welcome';
+    // The preview journey has no "Preview or configure" screen.
+    if (s === 'mode' && J.path === 'fetch') s = 'modules';
     if (s !== 'welcome' && !J.path) J.path = 'customize';
     // a journey saved in the classic flow lands on the review when the beta is on, and back
     if (reviewFlow() && /^(q-.*|dates|publish|names|gradebook)$/.test(s)) s = 'review';
@@ -6143,8 +6145,10 @@
     if (piecesPath()) return (finder.by === 'subject' ? ['welcome', 'grade', 'course'] : ['welcome', 'grade', 'subject', 'course']).concat(['details', 'home', 'tile', 'syllabus', 'generate']);
     var pick = 'modules';
     var seq = uploadPath() ? ['welcome', 'upload'] : finder.by === 'subject' ? ['welcome', 'grade', 'course', 'mode', pick] : ['welcome', 'grade', 'subject', 'course', 'mode', pick];
+    // The preview journey (welcome: "Preview a course in the course catalogue") is never asked
+    // "Preview or configure": it goes from the module list to the preview, then the download.
+    if (J.path === 'fetch') { seq.splice(seq.indexOf('mode'), 1); seq.push('preview', 'generate'); return seq; }
     if (J.mode === 'preview' || J.screen === 'preview') seq.push('preview');
-    if (J.path === 'fetch') { seq.push('generate'); return seq; }
     // A module-only file is an add-on to a course the teacher already has: it never
     // touches the home page or the syllabus, so those steps (and the details behind them) go.
     var addon = kit ? moduleAddon() : J.scope === 'modules';
@@ -6381,7 +6385,7 @@
   // list (Semester 1, Semester 2, and each Sparkle version beside the original it stands
   // in for); the teacher picks any of them, puts them in order, and says whether the file
   // carries a home page, syllabus and course tile or only adds modules to a course.
-  function afterScope() { return J.mode === 'preview' ? 'preview' : nextScreen(piecesPath() ? 'course' : 'modules'); }
+  function afterScope() { return J.mode === 'preview' || J.path === 'fetch' ? 'preview' : nextScreen(piecesPath() ? 'course' : 'modules'); }
   // Add-on = no home page, syllabus or tile in the file: only when the teacher ticked
   // "Modules only" on the module list.
   function moduleAddon() {
