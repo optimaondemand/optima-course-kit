@@ -3,6 +3,39 @@
  "units": [
   {
    "date": "2026-12-29",
+   "code": "0108370",
+   "course": "Digital Art Imaging 1",
+   "grade": "9-12",
+   "subject": "Visual Arts",
+   "kit": "0108370-s2",
+   "unit": "Module 3",
+   "modules": 8,
+   "sparkle": false
+  },
+  {
+   "date": "2026-12-29",
+   "code": "0108370",
+   "course": "Digital Art Imaging 1",
+   "grade": "9-12",
+   "subject": "Visual Arts",
+   "kit": "0108370-s2",
+   "unit": "Module 4",
+   "modules": 9,
+   "sparkle": false
+  },
+  {
+   "date": "2026-12-29",
+   "code": "1001340",
+   "course": "English 2",
+   "grade": "10",
+   "subject": "English Language Arts",
+   "kit": "1001340-m1-sparkle",
+   "unit": "The Odyssey",
+   "modules": 9,
+   "sparkle": true
+  },
+  {
+   "date": "2026-12-29",
    "code": "1001370",
    "course": "English III",
    "grade": "11",
@@ -22,6 +55,237 @@
    "unit": "Ancient Wisdom",
    "modules": 9,
    "sparkle": true
+  },
+  {
+   "date": "2026-12-29",
+   "code": "1001400",
+   "course": "English IV",
+   "grade": "12",
+   "subject": "English Language Arts",
+   "kit": "1001400-m2-sparkle",
+   "unit": "The Creature and the Creator",
+   "modules": 9,
+   "sparkle": true
+  },
+  {
+   "date": "2026-12-29",
+   "code": "1206310",
+   "course": "Geometry",
+   "grade": "10",
+   "subject": "Mathematics",
+   "kit": "1206310-s2-sparkle",
+   "unit": "Semester 2 · Sparkle",
+   "modules": 5,
+   "sparkle": true
+  },
+  {
+   "date": "2026-12-29",
+   "code": "1006300",
+   "course": "Journalism 1 / Yearbook Production",
+   "grade": "9-12",
+   "subject": "English Language Arts",
+   "kit": "1006300-s2",
+   "unit": "Staff Hub",
+   "modules": 1,
+   "sparkle": false
+  },
+  {
+   "date": "2026-12-29",
+   "code": "1006300",
+   "course": "Journalism 1 / Yearbook Production",
+   "grade": "9-12",
+   "subject": "English Language Arts",
+   "kit": "1006300-s2",
+   "unit": "Week 19: The Designer's Eye",
+   "modules": 1,
+   "sparkle": false
+  },
+  {
+   "date": "2026-12-29",
+   "code": "1006300",
+   "course": "Journalism 1 / Yearbook Production",
+   "grade": "9-12",
+   "subject": "English Language Arts",
+   "kit": "1006300-s2",
+   "unit": "Week 20: Grids, Color & The Style Guide",
+   "modules": 1,
+   "sparkle": false
+  },
+  {
+   "date": "2026-12-29",
+   "code": "1006300",
+   "course": "Journalism 1 / Yearbook Production",
+   "grade": "9-12",
+   "subject": "English Language Arts",
+   "kit": "1006300-s2",
+   "unit": "Week 21: Principles Applied",
+   "modules": 1,
+   "sparkle": false
+  },
+  {
+   "date": "2026-12-29",
+   "code": "1006300",
+   "course": "Journalism 1 / Yearbook Production",
+   "grade": "9-12",
+   "subject": "English Language Arts",
+   "kit": "1006300-s2",
+   "unit": "Week 22: Superlatives",
+   "modules": 1,
+   "sparkle": false
+  },
+  {
+   "date": "2026-12-29",
+   "code": "1006300",
+   "course": "Journalism 1 / Yearbook Production",
+   "grade": "9-12",
+   "subject": "English Language Arts",
+   "kit": "1006300-s2",
+   "unit": "Week 23: Day-In-The-Life",
+   "modules": 1,
+   "sparkle": false
+  },
+  {
+   "date": "2026-12-29",
+   "code": "1006300",
+   "course": "Journalism 1 / Yearbook Production",
+   "grade": "9-12",
+   "subject": "English Language Arts",
+   "kit": "1006300-s2",
+   "unit": "Week 24: Senior Spotlights",
+   "modules": 1,
+   "sparkle": false
+  },
+  {
+   "date": "2026-12-29",
+   "code": "1006300",
+   "course": "Journalism 1 / Yearbook Production",
+   "grade": "9-12",
+   "subject": "English Language Arts",
+   "kit": "1006300-s2",
+   "unit": "Week 25: The Revision Cycle",
+   "modules": 1,
+   "sparkle": false
+  },
+  {
+   "date": "2026-12-29",
+   "code": "1006300",
+   "course": "Journalism 1 / Yearbook Production",
+   "grade": "9-12",
+   "subject": "English Language Arts",
+   "kit": "1006300-s2",
+   "unit": "Week 26: Capstone Design Project (Build)",
+   "modules": 1,
+   "sparkle": false
+  },
+  {
+   "date": "2026-12-29",
+   "code": "1006300",
+   "course": "Journalism 1 / Yearbook Production",
+   "grade": "9-12",
+   "subject": "English Language Arts",
+   "kit": "1006300-s2",
+   "unit": "Week 27: Capstone & Reflection · The Close Of Q3",
+   "modules": 1,
+   "sparkle": false
+  },
+  {
+   "date": "2026-12-29",
+   "code": "1006300",
+   "course": "Journalism 1 / Yearbook Production",
+   "grade": "9-12",
+   "subject": "English Language Arts",
+   "kit": "1006300-s2",
+   "unit": "Week 28: Final Edits",
+   "modules": 1,
+   "sparkle": false
+  },
+  {
+   "date": "2026-12-29",
+   "code": "1006300",
+   "course": "Journalism 1 / Yearbook Production",
+   "grade": "9-12",
+   "subject": "English Language Arts",
+   "kit": "1006300-s2",
+   "unit": "Week 29: Final Spreads & Behind-The-Scenes",
+   "modules": 1,
+   "sparkle": false
+  },
+  {
+   "date": "2026-12-29",
+   "code": "1006300",
+   "course": "Journalism 1 / Yearbook Production",
+   "grade": "9-12",
+   "subject": "English Language Arts",
+   "kit": "1006300-s2",
+   "unit": "Week 30: Art & Family Engagement",
+   "modules": 1,
+   "sparkle": false
+  },
+  {
+   "date": "2026-12-29",
+   "code": "1006300",
+   "course": "Journalism 1 / Yearbook Production",
+   "grade": "9-12",
+   "subject": "English Language Arts",
+   "kit": "1006300-s2",
+   "unit": "Week 31: Senior Farewell & Family Pages",
+   "modules": 1,
+   "sparkle": false
+  },
+  {
+   "date": "2026-12-29",
+   "code": "1006300",
+   "course": "Journalism 1 / Yearbook Production",
+   "grade": "9-12",
+   "subject": "English Language Arts",
+   "kit": "1006300-s2",
+   "unit": "Week 32: Capstone Reflection & Portfolio",
+   "modules": 1,
+   "sparkle": false
+  },
+  {
+   "date": "2026-12-29",
+   "code": "1006300",
+   "course": "Journalism 1 / Yearbook Production",
+   "grade": "9-12",
+   "subject": "English Language Arts",
+   "kit": "1006300-s2",
+   "unit": "Week 33: Publishing",
+   "modules": 1,
+   "sparkle": false
+  },
+  {
+   "date": "2026-12-29",
+   "code": "1006300",
+   "course": "Journalism 1 / Yearbook Production",
+   "grade": "9-12",
+   "subject": "English Language Arts",
+   "kit": "1006300-s2",
+   "unit": "Week 34: The Showcase",
+   "modules": 1,
+   "sparkle": false
+  },
+  {
+   "date": "2026-12-29",
+   "code": "1006300",
+   "course": "Journalism 1 / Yearbook Production",
+   "grade": "9-12",
+   "subject": "English Language Arts",
+   "kit": "1006300-s2",
+   "unit": "Week 35: Wrap-Up & Mastery",
+   "modules": 1,
+   "sparkle": false
+  },
+  {
+   "date": "2026-12-29",
+   "code": "1006300",
+   "course": "Journalism 1 / Yearbook Production",
+   "grade": "9-12",
+   "subject": "English Language Arts",
+   "kit": "1006300-s2",
+   "unit": "Week 36: Celebration & Archive",
+   "modules": 1,
+   "sparkle": false
   },
   {
    "date": "2026-12-29",
@@ -308,28 +572,6 @@
    "unit": "Semester 1",
    "modules": 5,
    "sparkle": true
-  },
-  {
-   "date": "2026-12-22",
-   "code": "0108370",
-   "course": "Digital Art Imaging 1",
-   "grade": "9-12",
-   "subject": "Visual Arts",
-   "kit": "0108370-s2",
-   "unit": "Module 3: Collage & Typography",
-   "modules": 1,
-   "sparkle": false
-  },
-  {
-   "date": "2026-12-22",
-   "code": "0108370",
-   "course": "Digital Art Imaging 1",
-   "grade": "9-12",
-   "subject": "Visual Arts",
-   "kit": "0108370-s2",
-   "unit": "Module 4: Drawing, Animation & Final Portfolio",
-   "modules": 1,
-   "sparkle": false
   },
   {
    "date": "2026-12-22",
