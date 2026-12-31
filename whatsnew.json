@@ -211,6 +211,17 @@
    "sparkle": false
   },
   {
+   "date": "2026-12-31",
+   "code": "2108300",
+   "course": "Sociology Honors",
+   "grade": "9-12",
+   "subject": "Electives",
+   "kit": "2108300-full-sparkle",
+   "unit": "Full Course (Weeks 1-17) · Sparkle",
+   "modules": 17,
+   "sparkle": true
+  },
+  {
    "date": "2026-12-29",
    "code": "0108370",
    "course": "Digital Art Imaging 1",
