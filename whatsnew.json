@@ -58,6 +58,17 @@
   },
   {
    "date": "2026-12-31",
+   "code": "1200310",
+   "course": "Algebra 1",
+   "grade": "9",
+   "subject": "Mathematics",
+   "kit": "1200310-s1-sparkle",
+   "unit": "Semester 1 · Sparkle",
+   "modules": 5,
+   "sparkle": true
+  },
+  {
+   "date": "2026-12-31",
    "code": "1200320",
    "course": "Algebra 1 Honors",
    "grade": "9",
@@ -113,6 +124,105 @@
   },
   {
    "date": "2026-12-31",
+   "code": "1200320",
+   "course": "Algebra 1 Honors",
+   "grade": "9",
+   "subject": "Mathematics",
+   "kit": "1200320-s1-sparkle",
+   "unit": "Semester 1 · Sparkle",
+   "modules": 5,
+   "sparkle": true
+  },
+  {
+   "date": "2026-12-31",
+   "code": "1200340",
+   "course": "Algebra 2 Honors",
+   "grade": "11",
+   "subject": "Mathematics",
+   "kit": "1200340-s1",
+   "unit": "Module 1 - Square Roots & Complex Numbers",
+   "modules": 1,
+   "sparkle": false
+  },
+  {
+   "date": "2026-12-31",
+   "code": "1200340",
+   "course": "Algebra 2 Honors",
+   "grade": "11",
+   "subject": "Mathematics",
+   "kit": "1200340-s1",
+   "unit": "Module 2 - Quadratic Equations and Inequalities in One Variable",
+   "modules": 1,
+   "sparkle": false
+  },
+  {
+   "date": "2026-12-31",
+   "code": "1200340",
+   "course": "Algebra 2 Honors",
+   "grade": "11",
+   "subject": "Mathematics",
+   "kit": "1200340-s1",
+   "unit": "Module 3 - Quadratic Functions and Inequalities in Two Variables",
+   "modules": 1,
+   "sparkle": false
+  },
+  {
+   "date": "2026-12-31",
+   "code": "1200340",
+   "course": "Algebra 2 Honors",
+   "grade": "11",
+   "subject": "Mathematics",
+   "kit": "1200340-s1",
+   "unit": "Module 4 - Polynomial Equations in One Variable",
+   "modules": 1,
+   "sparkle": false
+  },
+  {
+   "date": "2026-12-31",
+   "code": "1200340",
+   "course": "Algebra 2 Honors",
+   "grade": "11",
+   "subject": "Mathematics",
+   "kit": "1200340-s1",
+   "unit": "Module 5 - Polynomial Functions in Two Variables",
+   "modules": 1,
+   "sparkle": false
+  },
+  {
+   "date": "2026-12-31",
+   "code": "1200340",
+   "course": "Algebra 2 Honors",
+   "grade": "11",
+   "subject": "Mathematics",
+   "kit": "1200340-s1",
+   "unit": "Module 6 - Rational Expressions and Functions",
+   "modules": 1,
+   "sparkle": false
+  },
+  {
+   "date": "2026-12-31",
+   "code": "1200340",
+   "course": "Algebra 2 Honors",
+   "grade": "11",
+   "subject": "Mathematics",
+   "kit": "1200340-s1",
+   "unit": "Module 7 - Radical Expressions and Functions",
+   "modules": 1,
+   "sparkle": false
+  },
+  {
+   "date": "2026-12-31",
+   "code": "1200340",
+   "course": "Algebra 2 Honors",
+   "grade": "11",
+   "subject": "Mathematics",
+   "kit": "1200340-s1",
+   "unit": "Module Semester 1 Honors - Probability",
+   "modules": 1,
+   "sparkle": false
+  },
+  {
+   "date": "2026-12-31",
    "code": "1001340",
    "course": "English 2",
    "grade": "10",
@@ -120,6 +230,17 @@
    "kit": "1001340-m2-sparkle",
    "unit": "Oedipus the King",
    "modules": 9,
+   "sparkle": true
+  },
+  {
+   "date": "2026-12-31",
+   "code": "1700100",
+   "course": "M/J Critical Thinking, Problem Solving, and Learning Strategies",
+   "grade": "6-8",
+   "subject": "Critical Thinking",
+   "kit": "1700100-full-sparkle",
+   "unit": "Full Course (Modules 1-5) · Sparkle",
+   "modules": 5,
    "sparkle": true
   },
   {
