@@ -113,6 +113,17 @@
   },
   {
    "date": "2026-12-31",
+   "code": "1001340",
+   "course": "English 2",
+   "grade": "10",
+   "subject": "English Language Arts",
+   "kit": "1001340-m2-sparkle",
+   "unit": "Oedipus the King",
+   "modules": 9,
+   "sparkle": true
+  },
+  {
+   "date": "2026-12-31",
    "code": "1508000",
    "course": "M/J Fitness - Grade 6",
    "grade": "6",
