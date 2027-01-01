@@ -833,12 +833,14 @@
       <div class="tiles two yn">
         <button type="button" class="tile big" data-q="home" data-v="1"><span class="tt">Customize the home page</span><span class="ts">Theme, a short introduction, house, tagline, link tiles and module cards.</span></button>
         <button type="button" class="tile big" data-q="home" data-v="0"><span class="tt">Skip this step</span><span class="ts">Optima courses use the suggested theme for the subject with the teacher details. A Canvas export keeps its own home page.</span></button>
+        <button type="button" class="tile big" id="home-own-tile" data-q="home" data-v="own" hidden><span class="tt">Use the course&rsquo;s own home page</span><span class="ts">The home page built for this course, with its own artwork and module cards. You add your name and announcements in Canvas after import.</span></button>
       </div>
     </section>
 
     <section class="screen" data-screen="home" hidden>
       <h2 class="q">Home page</h2>
       <div class="skiptop"><button type="button" class="sm alt skip" data-q="home">Skip this step</button> Restores the defaults for this part.</div>
+      <div class="skiptop" id="home-own-row" hidden><button type="button" class="sm alt" id="home-own-btn">Use the course&rsquo;s own home page</button> <span id="home-own-note">Keeps the home page built for this course instead of the one below.</span></div>
       <div class="step" id="step3b">
         <div id="style-panel"><div class="hint">Choose a kit first.</div></div>
         <div class="hr-only">
@@ -3026,7 +3028,7 @@
       if (!r.ok) throw new Error('could not fetch ' + k.sidecar + ' (' + r.status + ')');
       return r.json();
     }).then(function (s) {
-      ['modules', 'groups', 'graded_items', 'settings', 'weights', 'weighted', 'front_page', 'file', 'bytes', 'items', 'counts', 'version', 'art_pack'].forEach(function (f) {
+      ['modules', 'groups', 'graded_items', 'settings', 'weights', 'weighted', 'front_page', 'own_home', 'file', 'bytes', 'items', 'counts', 'version', 'art_pack'].forEach(function (f) {
         if (s[f] !== undefined) k[f] = s[f];
       });
       if (!k.graded_items) k.graded_items = [];
@@ -4401,8 +4403,43 @@
     var m = /^\s*(https?:\/\/[^\/\s?#]+\/courses\/\d+)/i.exec(String(u || ''));
     return m ? m[1] : '';
   }
+  // A kit may carry a home page built for its course (sidecar own_home). A teacher taking
+  // the whole course can keep it: then the front page in the cartridge is left as built.
+  function ownHomeOK() {
+    return !!(kit && course && kit.own_home && kit.front_page && !kit.upload && !kit.mix && !course.homeroom)
+      && !piecesPath() && !moduleAddon() && !(home.onlyModules && home.onlyModules.length);
+  }
+  function usingOwnHome() { return ownHomeOK() && !!home.ownHome; }
+  function homeWord() { return usingOwnHome() ? 'the course&rsquo;s own' : (panelChanged('home') ? 'customized' : 'suggested look'); }
+  function setOwnHome(on) { home.ownHome = !!on; save(); paintOwnHome(); renderPreview(); }
+  function paintOwnHome() {
+    var ok = ownHomeOK(), t = $('home-own-tile'), r = $('home-own-row');
+    if (t) t.hidden = !ok;
+    if (r) r.hidden = !ok;
+    if (ok) {
+      $('home-own-btn').textContent = home.ownHome ? 'Build my own home page instead' : 'Use the course\u2019s own home page';
+      $('home-own-note').textContent = home.ownHome ? 'The course\u2019s own home page is selected. The choices below are not used.' : 'Keeps the home page built for this course instead of the one below.';
+    }
+  }
+  // The body of the kit's own front page, read from the cartridge once, for the preview
+  // and the printable course. Canvas link tokens are dead here; they resolve on import.
+  function loadOwnHome() {
+    var k = kit;
+    if (k._ownHome) return k._ownHome;
+    k._ownHome = kitBuffer().then(function (buf) { return JSZip.loadAsync(buf); }).then(function (zip) {
+      var fp = zip.file(k.front_page);
+      if (!fp) throw new Error('the home page listed for this kit is missing from the cartridge');
+      return fp.async('string');
+    }).then(function (doc) {
+      var i = doc.indexOf('<body>'), j = doc.lastIndexOf('</body>');
+      k._ownHomeHtml = (i < 0 || j < 0 ? doc : doc.slice(i + 6, j)).replace(/(href|src)="(?:\$|%24)(?:WIKI_REFERENCE|CANVAS_OBJECT_REFERENCE|CANVAS_COURSE_REFERENCE|IMS-CC-FILEBASE)(?:\$|%24)[^"]*"/g, '$1="#"');
+      return k._ownHomeHtml;
+    }).catch(function (e) { delete k._ownHome; throw e; });
+    return k._ownHome;
+  }
   function currentHtml() {
     if (!(course && kit)) return '';
+    if (usingOwnHome()) return kit._ownHomeHtml || '';
     if (homeroomPath() && kit.homeroom) {
       // No section, term, meeting or study hall on a homeroom page, even when the profile has them.
       var hh = Object.assign({}, home, { term: '', section: '', meeting: '', studyHall: '', mode: '' });
@@ -4748,6 +4785,12 @@
       $('preview').innerHTML = '<div class="empty"><b>' + escHtml(scopeLabel()) + '</b><br><br>A module-only file adds this to a course you already have. Your home page, syllabus and other modules stay exactly as they are. Click any page, assignment, discussion or quiz to read it here.</div>';
       return;
     }
+    if (usingOwnHome() && !kit._ownHomeHtml) {
+      var pk = kit;
+      $('preview').innerHTML = '<div class="empty">Loading the course\u2019s own home page\u2026</div>';
+      loadOwnHome().then(function () { if (kit === pk) renderPreview(); }, function (e) { if (kit === pk) $('preview').innerHTML = '<div class="empty">The course\u2019s own home page could not be shown here (' + escHtml(e.message) + '). It is still in the file.</div>'; });
+      return;
+    }
     var html = currentHtml();
     // The homeroom photo lives in Canvas Files once uploaded; here it shows from this computer.
     if (html && homeroomPath() && home.hrPhoto) html = html.replace(/src="[^"]*\/file_contents\/course%20files\/teacher-photo\.jpg"/, 'src="' + home.hrPhoto + '"');
@@ -5049,7 +5092,7 @@
         var addon = moduleAddon();
         // A module-only file leaves the teacher's existing home page alone: the kit's front
         // page is dropped from the cartridge (removeFromZip) instead of being customized.
-        if (!addon) zip.file(kit.front_page, doc.slice(0, i + 6) + '\n' + html + '\n' + doc.slice(j));
+        if (!addon && !usingOwnHome()) zip.file(kit.front_page, doc.slice(0, i + 6) + '\n' + html + '\n' + doc.slice(j));
         // The syllabus: course_settings/syllabus.html, listed in the course_settings
         // resource, becomes the Canvas Syllabus page on import. Never in a module-only file.
         var sylTask = (addon || home.syllabusOn === false) ? Promise.resolve() : Promise.resolve().then(function () {
@@ -5061,7 +5104,7 @@
         var tileTask = (addon || !home.tileOn) ? Promise.resolve() : bakeTile(zip);
         return sylTask.then(function () { return tileTask; }).then(function () { return applyScheduleAndGradebook(zip); }).then(function () {
           var note = zip.file('course_settings/canvas_export.txt');
-          var stamp = (addon ? 'Module-only file (' + scopeLabel() + ') built in Course Kit' : 'Home page customized in Course Kit for ' + (home.teacherName || 'a teacher')) + ' on ' + new Date().toISOString().slice(0, 10) + '.\n';
+          var stamp = (addon ? 'Module-only file (' + scopeLabel() + ') built in Course Kit' : (usingOwnHome() ? 'Course\u2019s own home page kept; file prepared in Course Kit for ' : 'Home page customized in Course Kit for ') + (home.teacherName || 'a teacher')) + ' on ' + new Date().toISOString().slice(0, 10) + '.\n';
           return (note ? note.async('string') : Promise.resolve('')).then(function (t) {
             zip.file('course_settings/canvas_export.txt', t + stamp);
             return zip.generateAsync({ type: type || 'blob', compression: 'DEFLATE' }).then(function (out) {
@@ -6202,6 +6245,7 @@
   }
   function renderScreen() {
     document.querySelectorAll('.screen').forEach(function (s) { s.hidden = s.dataset.screen !== J.screen; });
+    paintOwnHome();
     $('jnav').hidden = J.screen === 'welcome';
     var wrap = $('kit-view');
     wrap.classList.toggle('solo', !PANE_SCREENS[J.screen]);
@@ -6899,7 +6943,7 @@
       : 'One file. Your home page is already inside it, set as the course front page, with the module cards linked to the real modules, and your syllabus fills the Syllabus page.';
     var addon = moduleAddon();
     if (addon && !fetchOnly) $('j-generate-hint').textContent = 'One file with ' + scopeLabel() + '. Import it into the course you already have: it adds the module and its assignments, quizzes and discussions, and leaves your home page, syllabus and other modules as they are.';
-    $('dl').hidden = fetchOnly; $('copy').hidden = fetchOnly || addon; $('pdf').hidden = false; $('copy').textContent = 'Copy home page HTML only';
+    $('dl').hidden = fetchOnly; $('copy').hidden = fetchOnly || addon || usingOwnHome(); $('pdf').hidden = false; $('copy').textContent = 'Copy home page HTML only';
     $('dl-plain').hidden = (!fetchOnly && ((!!home.onlyModules && home.onlyModules.length > 0) || !!(kit && kit.mix) || customOrder())) || !!(kit && kit.upload);
     if (kit && kit.upload) $('j-generate-hint').textContent = 'One file with your own course in it. ' + (uploadWantsHome() ? 'An Optima home page is set as the front page (your old home page stays as a page). ' : 'Your home page stays as it is. ') + (uploadWantsSyllabus() ? 'Your syllabus fills the Syllabus page.' : 'Your Syllabus page stays as it is.');
     $('dl-plain').textContent = fetchOnly ? 'Download the course file (.imscc)' : 'Original kit, no customization';
@@ -6912,7 +6956,7 @@
       var on = function (label, yes, offText) { return '<span class="chipx' + (yes ? '' : ' off') + '">' + label + ': ' + (yes ? 'customized' : offText) + '</span>'; };
       if (addon) chips.push('<span class="chipx off">Home page and syllabus: untouched</span>');
       else {
-        chips.push(kit && kit.upload ? on('Home page', uploadWantsHome(), 'yours, unchanged') : on('Home page', panelChanged('home'), 'suggested look'));
+        chips.push(kit && kit.upload ? on('Home page', uploadWantsHome(), 'yours, unchanged') : (usingOwnHome() ? '<span class="chipx">Home page: the course&rsquo;s own</span>' : on('Home page', panelChanged('home'), 'suggested look')));
         chips.push('<span class="chipx' + (home.tileOn ? '' : ' off') + '">Course tile: ' + (home.tileOn ? 'included' : 'none') + '</span>');
         var syl = kit && kit.upload ? (uploadWantsSyllabus() ? 'customized' : 'yours, unchanged') : home.syllabusOn === false ? 'left out' : (panelChanged('syllabus') ? 'customized' : 'standard');
         chips.push('<span class="chipx' + (syl === 'standard' ? ' off' : '') + '">Syllabus: ' + syl + '</span>');
@@ -7327,7 +7371,7 @@
     if (moduleAddon()) return '<ul class="rv-also"><li>Module-only file: your home page and syllabus stay as they are.</li></ul>';
     var syl = home.syllabusOn === false ? 'left out' : (panelChanged('syllabus') ? 'customized' : 'standard, with your details');
     return '<ul class="rv-also"><li>Also in your file:</li>' +
-      '<li><b>Home page</b> ' + (panelChanged('home') ? 'customized' : 'suggested look') + ' · <button type="button" class="link" data-rv-open="home">Change</button></li>' +
+      '<li><b>Home page</b> ' + homeWord() + ' · <button type="button" class="link" data-rv-open="home">Change</button></li>' +
       '<li><b>Syllabus</b> ' + syl + ' · <button type="button" class="link" data-rv-open="syllabus">Change</button></li>' +
       '<li><b>Course tile</b> ' + (home.tileOn ? 'included' : 'none') + ' · <button type="button" class="link" data-rv-open="tile">' + (home.tileOn ? 'Change' : 'Add') + '</button></li></ul>';
   }
@@ -7542,6 +7586,7 @@
   function resetPanel(q) {
     if (!kit || !course) return;
     if (q === 'home') {
+      home.ownHome = false;
       home.blurb = ''; home.house = ''; home.tagline = ''; home.modStyle = 'journey'; home.links = [];
       if (course.homeroom) { home.hrPhoto = ''; home.hrAbout = 'fields'; hrFiles.about = null; $('hr-file').value = ''; }
       applyTheme(themeForSubject(course.subject));
@@ -7600,11 +7645,13 @@
     document.querySelectorAll('.tiles.yn .tile').forEach(function (b) {
       b.addEventListener('click', function () {
         var q = this.dataset.q, yes = this.dataset.v === '1';
+        if (q === 'home') { home.ownHome = this.dataset.v === 'own' && ownHomeOK(); save(); paintOwnHome(); renderPreview(); }
         J.want[q] = yes; saveJourney();
         if (q === 'tile') { home.tileOn = yes; save(); }
         go(yes ? q : nextScreen(Q_OF[q]));
       });
     });
+    $('home-own-btn').addEventListener('click', function () { setOwnHome(!home.ownHome); });
     document.querySelectorAll('.screen .actions button.next').forEach(function (b) {
       b.addEventListener('click', function () { go(nextScreen()); });
     });
